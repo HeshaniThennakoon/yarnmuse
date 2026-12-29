@@ -1,0 +1,665 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. MEDIA, BRAND, THEME & ZERO-HARDCODE CMS
+// ============================================================================
+
+model MediaAsset {
+  id         String   @id @default(uuid()) @db.Uuid
+  url        String
+  storageKey String   @map("storage_key")
+  mimeType   String   @map("mime_type")
+  width      Int?
+  height     Int?
+  altText    String   @default("") @map("alt_text")
+  folder     String   @default("general")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("media_assets")
+}
+
+model StoreSettings {
+  id                  String   @id @default("default")
+  brandName           String   @map("brand_name")
+  legalName           String   @default("") @map("legal_name")
+  tagline             String   @default("")
+  phone               String   @default("")
+  whatsappNumber      String   @default("") @map("whatsapp_number")
+  email               String   @default("")
+  addressLine         String   @default("") @map("address_line")
+  businessHours       String   @default("") @map("business_hours")
+  lightLogoUrl        String   @default("") @map("light_logo_url")
+  lightLogoWidth      Int?     @map("light_logo_width")
+  lightLogoHeight     Int?     @map("light_logo_height")
+  darkLogoUrl         String   @default("") @map("dark_logo_url")
+  darkLogoWidth       Int?     @map("dark_logo_width")
+  darkLogoHeight      Int?     @map("dark_logo_height")
+  faviconUrl          String   @default("") @map("favicon_url")
+  logoMaxHeightPx     Int      @default(40) @map("logo_max_height_px")
+  announcementEnabled Boolean  @default(true) @map("announcement_enabled")
+  announcementText    String   @default("") @map("announcement_text")
+  footerCopyright     String   @default("") @map("footer_copyright")
+  socialLinks         Json     @default("{}") @map("social_links")
+  seoTitleTemplate    String   @default("{page} | {brand}") @map("seo_title_template")
+  seoDescription      String   @default("") @map("seo_description")
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("store_settings")
+}
+
+model ThemeConfig {
+  id                  String   @id @default("default")
+  lightTokens         Json     @map("light_tokens")
+  darkTokens          Json     @map("dark_tokens")
+  headingFont         String   @default("Cormorant Garamond") @map("heading_font")
+  bodyFont            String   @default("Plus Jakarta Sans") @map("body_font")
+  borderRadius        String   @default("0.75rem") @map("border_radius")
+  showThemeIconToggle Boolean  @default(true) @map("show_theme_icon_toggle")
+  status              String   @default("PUBLISHED")
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("theme_configs")
+}
+
+model UiTranslation {
+  id        String   @id @default(uuid()) @db.Uuid
+  locale    String   @default("en")
+  key       String
+  value     String
+  group     String   @default("general")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([locale, key], map: "ui_translations_locale_key_idx")
+  @@map("ui_translations")
+}
+
+model CommerceSettings {
+  id                        String   @id @default("default")
+  currencyCode              String   @default("LKR") @map("currency_code")
+  currencySymbol            String   @default("Rs.") @map("currency_symbol")
+  currencyFormatMode        String   @default("symbol") @map("currency_format_mode")
+  showDecimals              Boolean  @default(false) @map("show_decimals")
+  orderPrefix               String   @default("YM") @map("order_prefix")
+  codEnabled                Boolean  @default(true) @map("cod_enabled")
+  bankTransferEnabled       Boolean  @default(true) @map("bank_transfer_enabled")
+  guestCheckoutEnabled      Boolean  @default(true) @map("guest_checkout_enabled")
+  lowStockThreshold         Int      @default(5) @map("low_stock_threshold")
+  showOutOfStockItems       Boolean  @default(true) @map("show_out_of_stock_items")
+  showExactStockUrgency     Boolean  @default(true) @map("show_exact_stock_urgency")
+  freeShippingThresholdCents Int     @default(1500000) @map("free_shipping_threshold_cents")
+  giftWrapEnabled           Boolean  @default(true) @map("gift_wrap_enabled")
+  giftWrapFeeCents          Int      @default(35000) @map("gift_wrap_fee_cents")
+  taxPercent                Int      @default(0) @map("tax_percent")
+  returnWindowDays          Int      @default(14) @map("return_window_days")
+  reservationTtlMinutes     Int      @default(15) @map("reservation_ttl_minutes")
+  updatedAt                 DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("commerce_settings")
+}
+
+model BankAccount {
+  id            String    @id @default(uuid()) @db.Uuid
+  bankName      String    @map("bank_name")
+  branch        String    @default("")
+  accountName   String    @map("account_name")
+  accountNumber String    @map("account_number")
+  instructions  String    @default("")
+  active        Boolean   @default(true)
+  sortOrder     Int       @default(0) @map("sort_order")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  payments      Payment[]
+
+  @@map("bank_accounts")
+}
+
+model ShippingZone {
+  id         String  @id @default(uuid()) @db.Uuid
+  province   String
+  district   String  @unique(map: "shipping_zones_district_idx")
+  feeCents   Int     @map("fee_cents")
+  etaMinDays Int     @default(2) @map("eta_min_days")
+  etaMaxDays Int     @default(4) @map("eta_max_days")
+  active     Boolean @default(true)
+
+  @@map("shipping_zones")
+}
+
+model Page {
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @unique
+  title           String
+  contentMarkdown String   @default("") @map("content_markdown")
+  isSystem        Boolean  @default(false) @map("is_system")
+  published       Boolean  @default(true)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("pages")
+}
+
+model PageSection {
+  id        String  @id @default(uuid()) @db.Uuid
+  pageKey   String  @default("home") @map("page_key")
+  type      String
+  title     String
+  enabled   Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+  config    Json    @default("{}")
+
+  @@map("page_sections")
+}
+
+model MenuItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  location  String  @default("header")
+  label     String
+  href      String
+  sortOrder Int     @default(0) @map("sort_order")
+  enabled   Boolean @default(true)
+
+  @@map("menu_items")
+}
+
+// ============================================================================
+// 2. MULTI-CATEGORY PRODUCT TYPES, SIZE CHARTS, CATALOG & INVENTORY
+// ============================================================================
+
+model ProductType {
+  id                  String     @id @default(uuid()) @db.Uuid
+  slug                String     @unique
+  name                String
+  description         String     @default("")
+  showSizeChart       Boolean    @default(false) @map("show_size_chart")
+  isFragileDefault    Boolean    @default(false) @map("is_fragile_default")
+  allowGiftOptions    Boolean    @default(true) @map("allow_gift_options")
+  allowCustomNote     Boolean    @default(false) @map("allow_custom_note")
+  defaultLeadTimeDays Int        @default(0) @map("default_lead_time_days")
+  specSchema          Json       @default("[]") @map("spec_schema")
+  sortOrder           Int        @default(0) @map("sort_order")
+  categories          Category[]
+  products            Product[]
+
+  @@map("product_types")
+}
+
+model Category {
+  id            String       @id @default(uuid()) @db.Uuid
+  slug          String       @unique
+  name          String
+  description   String       @default("")
+  imageUrl      String       @default("") @map("image_url")
+  productTypeId String?      @map("product_type_id") @db.Uuid
+  featured      Boolean      @default(true)
+  sortOrder     Int          @default(0) @map("sort_order")
+  productType   ProductType? @relation(fields: [productTypeId], references: [id], onDelete: SetNull)
+  products      Product[]
+
+  @@map("categories")
+}
+
+model SizeChart {
+  id              String         @id @default(uuid()) @db.Uuid
+  name            String
+  slug            String         @unique
+  diagramImageUrl String         @default("") @map("diagram_image_url")
+  diagramType     String         @default("shirt") @map("diagram_type")
+  fitNote         String         @default("") @map("fit_note")
+  modelNote       String         @default("") @map("model_note")
+  defaultUnit     String         @default("cm") @map("default_unit")
+  columns         Json           @default("[]")
+  showGuides      Boolean        @default(true) @map("show_guides")
+  updatedAt       DateTime       @default(now()) @updatedAt @map("updated_at")
+  rows            SizeChartRow[]
+  products        Product[]
+
+  @@map("size_charts")
+}
+
+model SizeChartRow {
+  id          String    @id @default(uuid()) @db.Uuid
+  sizeChartId String    @map("size_chart_id") @db.Uuid
+  sizeLabel   String    @map("size_label")
+  valuesCm    Json      @map("values_cm")
+  sortOrder   Int       @default(0) @map("sort_order")
+  sizeChart   SizeChart @relation(fields: [sizeChartId], references: [id], onDelete: Cascade)
+
+  @@map("size_chart_rows")
+}
+
+model Product {
+  id                 String              @id @default(uuid()) @db.Uuid
+  slug               String              @unique
+  title              String
+  subtitle           String              @default("")
+  description        String              @default("")
+  careNotes          String              @default("") @map("care_notes")
+  productTypeId      String              @map("product_type_id") @db.Uuid
+  categoryId         String?             @map("category_id") @db.Uuid
+  sizeChartId        String?             @map("size_chart_id") @db.Uuid
+  specs              Json                @default("{}")
+  isFragile          Boolean             @default(false) @map("is_fragile")
+  allowGiftWrap      Boolean             @default(true) @map("allow_gift_wrap")
+  leadTimeDays       Int                 @default(0) @map("lead_time_days")
+  featured           Boolean             @default(false)
+  status             String              @default("ACTIVE")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @default(now()) @updatedAt @map("updated_at")
+  productType        ProductType         @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
+  category           Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  sizeChart          SizeChart?          @relation(fields: [sizeChartId], references: [id], onDelete: SetNull)
+  options            ProductOption[]
+  media              ProductMedia[]
+  variants           ProductVariant[]
+  giveawayCampaigns  GiveawayCampaign[]
+  adminNotifications AdminNotification[]
+  reviews            Review[]
+
+  @@map("products")
+}
+
+model ProductOption {
+  id        String               @id @default(uuid()) @db.Uuid
+  productId String               @map("product_id") @db.Uuid
+  name      String
+  kind      String               @default("text")
+  sortOrder Int                  @default(0) @map("sort_order")
+  product   Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values    ProductOptionValue[]
+
+  @@map("product_options")
+}
+
+model ProductOptionValue {
+  id        String           @id @default(uuid()) @db.Uuid
+  optionId  String           @map("option_id") @db.Uuid
+  label     String
+  hexColor  String           @default("") @map("hex_color")
+  sortOrder Int              @default(0) @map("sort_order")
+  option    ProductOption    @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  media     ProductMedia[]
+  variants  ProductVariant[]
+
+  @@map("product_option_values")
+}
+
+model ProductMedia {
+  id            String              @id @default(uuid()) @db.Uuid
+  productId     String              @map("product_id") @db.Uuid
+  optionValueId String?             @map("option_value_id") @db.Uuid
+  url           String
+  altText       String              @default("") @map("alt_text")
+  sortOrder     Int                 @default(0) @map("sort_order")
+  product       Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  optionValue   ProductOptionValue? @relation(fields: [optionValueId], references: [id], onDelete: SetNull)
+
+  @@map("product_media")
+}
+
+model ProductVariant {
+  id             String              @id @default(uuid()) @db.Uuid
+  productId      String              @map("product_id") @db.Uuid
+  sku            String              @unique
+  title          String
+  colorValueId   String?             @map("color_value_id") @db.Uuid
+  sizeLabel      String              @default("") @map("size_label")
+  priceCents     Int                 @map("price_cents")
+  salePriceCents Int?                @map("sale_price_cents")
+  onHandQty      Int                 @default(0) @map("on_hand_qty")
+  reservedQty    Int                 @default(0) @map("reserved_qty")
+  allowPreorder  Boolean             @default(false) @map("allow_preorder")
+  active         Boolean             @default(true)
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at")
+  product        Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorValue     ProductOptionValue? @relation(fields: [colorValueId], references: [id], onDelete: SetNull)
+  stockMovements StockMovement[]
+  priceHistory   PriceHistory[]
+  freeGiftRules  FreeGiftRule[]
+  orderItems     OrderItem[]
+  restockAlerts  RestockAlert[]
+
+  @@index([productId], map: "product_variants_product_idx")
+  @@map("product_variants")
+}
+
+model StockMovement {
+  id        String         @id @default(uuid()) @db.Uuid
+  variantId String         @map("variant_id") @db.Uuid
+  deltaQty  Int            @map("delta_qty")
+  reason    String
+  note      String         @default("")
+  actorId   String?        @map("actor_id") @db.Uuid
+  createdAt DateTime       @default(now()) @map("created_at")
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("stock_movements")
+}
+
+model PriceHistory {
+  id           String         @id @default(uuid()) @db.Uuid
+  variantId    String         @map("variant_id") @db.Uuid
+  oldPriceCents Int           @map("old_price_cents")
+  newPriceCents Int           @map("new_price_cents")
+  oldSaleCents Int?           @map("old_sale_cents")
+  newSaleCents Int?           @map("new_sale_cents")
+  actorId      String?        @map("actor_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at")
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("price_history")
+}
+
+// ============================================================================
+// 3. COUPONS, FREE GIFTS & GIVEAWAYS
+// ============================================================================
+
+model Coupon {
+  id                     String             @id @default(uuid()) @db.Uuid
+  code                   String             @unique
+  description            String             @default("")
+  discountType           String             @map("discount_type")
+  discountValue          Int                @default(0) @map("discount_value")
+  minSpendCents          Int                @default(0) @map("min_spend_cents")
+  maxDiscountCents       Int?               @map("max_discount_cents")
+  usageLimitTotal        Int?               @map("usage_limit_total")
+  usageLimitPerCustomer  Int                @default(1) @map("usage_limit_per_customer")
+  timesUsed              Int                @default(0) @map("times_used")
+  restrictedPhoneOrEmail String             @default("") @map("restricted_phone_or_email")
+  showInAnnouncement     Boolean            @default(false) @map("show_in_announcement")
+  startsAt               DateTime?          @map("starts_at")
+  endsAt                 DateTime?          @map("ends_at")
+  active                 Boolean            @default(true)
+  createdAt              DateTime           @default(now()) @map("created_at")
+  redemptions            CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id                   String   @id @default(uuid()) @db.Uuid
+  couponId             String   @map("coupon_id") @db.Uuid
+  orderId              String   @map("order_id") @db.Uuid
+  customerIdentifier   String   @map("customer_identifier")
+  discountAppliedCents Int      @map("discount_applied_cents")
+  createdAt            DateTime @default(now()) @map("created_at")
+  coupon               Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@map("coupon_redemptions")
+}
+
+model FreeGiftRule {
+  id            String         @id @default(uuid()) @db.Uuid
+  title         String
+  minSpendCents Int            @default(1000000) @map("min_spend_cents")
+  giftVariantId String         @map("gift_variant_id") @db.Uuid
+  active        Boolean        @default(true)
+  startsAt      DateTime?      @map("starts_at")
+  endsAt        DateTime?      @map("ends_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  giftVariant   ProductVariant @relation(fields: [giftVariantId], references: [id], onDelete: Cascade)
+
+  @@map("free_gift_rules")
+}
+
+model GiveawayCampaign {
+  id             String           @id @default(uuid()) @db.Uuid
+  slug           String           @unique
+  title          String
+  description    String           @default("")
+  bannerImageUrl String           @default("") @map("banner_image_url")
+  prizeProductId String?          @map("prize_product_id") @db.Uuid
+  entryMode      String           @default("FORM") @map("entry_mode")
+  rulesText      String           @default("") @map("rules_text")
+  startsAt       DateTime         @default(now()) @map("starts_at")
+  endsAt         DateTime?        @map("ends_at")
+  status         String           @default("ACTIVE")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  prizeProduct   Product?         @relation(fields: [prizeProductId], references: [id], onDelete: SetNull)
+  entries        GiveawayEntry[]
+  winners        GiveawayWinner[]
+
+  @@map("giveaway_campaigns")
+}
+
+model GiveawayEntry {
+  id              String           @id @default(uuid()) @db.Uuid
+  campaignId      String           @map("campaign_id") @db.Uuid
+  name            String
+  phone           String
+  email           String           @default("")
+  instagramHandle String           @default("") @map("instagram_handle")
+  orderId         String?          @map("order_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at")
+  campaign        GiveawayCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  winners         GiveawayWinner[]
+
+  @@unique([campaignId, phone], map: "giveaway_entries_campaign_phone_idx")
+  @@map("giveaway_entries")
+}
+
+model GiveawayWinner {
+  id            String           @id @default(uuid()) @db.Uuid
+  campaignId    String           @map("campaign_id") @db.Uuid
+  entryId       String           @map("entry_id") @db.Uuid
+  prizeOrderId  String?          @map("prize_order_id") @db.Uuid
+  eligibleCount Int              @default(0) @map("eligible_count")
+  status        String           @default("SELECTED")
+  drawnBy       String?          @map("drawn_by") @db.Uuid
+  drawnAt       DateTime         @default(now()) @map("drawn_at")
+  campaign      GiveawayCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  entry         GiveawayEntry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@map("giveaway_winners")
+}
+
+// ============================================================================
+// 4. USERS, AUTH & RBAC
+// ============================================================================
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  email        String    @unique
+  phone        String    @default("")
+  passwordHash String    @map("password_hash")
+  role         String    @default("CUSTOMER")
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  sessions     Session[]
+  orders       Order[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+// ============================================================================
+// 5. ORDERS, PAYMENTS (COD + BANK SLIP), TRACKING & NOTIFICATIONS
+// ============================================================================
+
+model Order {
+  id                 String              @id @default(uuid()) @db.Uuid
+  orderNumber        String              @unique @map("order_number")
+  userId             String?             @map("user_id") @db.Uuid
+  customerName       String              @map("customer_name")
+  customerPhone      String              @map("customer_phone")
+  customerEmail      String              @default("") @map("customer_email")
+  province           String
+  district           String
+  city               String
+  addressLine        String              @map("address_line")
+  landmark           String              @default("")
+  orderType          String              @default("STANDARD") @map("order_type")
+  paymentMethod      String              @map("payment_method")
+  paymentStatus      String              @default("PENDING") @map("payment_status")
+  status             String              @default("PENDING_PAYMENT")
+  subtotalCents      Int                 @map("subtotal_cents")
+  discountCents      Int                 @default(0) @map("discount_cents")
+  couponCode         String              @default("") @map("coupon_code")
+  shippingFeeCents   Int                 @default(0) @map("shipping_fee_cents")
+  giftWrapSelected   Boolean             @default(false) @map("gift_wrap_selected")
+  giftWrapFeeCents   Int                 @default(0) @map("gift_wrap_fee_cents")
+  giftCardMessage    String              @default("") @map("gift_card_message")
+  hidePriceOnSlip    Boolean             @default(false) @map("hide_price_on_slip")
+  hasFragileItems    Boolean             @default(false) @map("has_fragile_items")
+  totalCents         Int                 @map("total_cents")
+  notes              String              @default("")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @default(now()) @updatedAt @map("updated_at")
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items              OrderItem[]
+  payments           Payment[]
+  shipments          Shipment[]
+  adminNotifications AdminNotification[]
+  reviews            Review[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id                     String          @id @default(uuid()) @db.Uuid
+  orderId                String          @map("order_id") @db.Uuid
+  variantId              String?         @map("variant_id") @db.Uuid
+  productTitleSnapshot   String          @map("product_title_snapshot")
+  variantTitleSnapshot   String          @map("variant_title_snapshot")
+  skuSnapshot            String          @map("sku_snapshot")
+  imageUrlSnapshot       String          @default("") @map("image_url_snapshot")
+  unitPriceCentsSnapshot Int             @map("unit_price_cents_snapshot")
+  qty                    Int
+  isFreeGift             Boolean         @default(false) @map("is_free_gift")
+  isFragile              Boolean         @default(false) @map("is_fragile")
+  customNote             String          @default("") @map("custom_note")
+  order                  Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant                ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@map("order_items")
+}
+
+model Payment {
+  id            String       @id @default(uuid()) @db.Uuid
+  orderId       String       @map("order_id") @db.Uuid
+  method        String
+  amountCents   Int          @map("amount_cents")
+  status        String       @default("PENDING")
+  bankAccountId String?      @map("bank_account_id") @db.Uuid
+  slipImageUrl  String       @default("") @map("slip_image_url")
+  referenceNote String       @default("") @map("reference_note")
+  reviewedBy    String?      @map("reviewed_by") @db.Uuid
+  reviewedAt    DateTime?    @map("reviewed_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  order         Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+
+  @@map("payments")
+}
+
+model Shipment {
+  id             String          @id @default(uuid()) @db.Uuid
+  orderId        String          @map("order_id") @db.Uuid
+  carrierName    String          @default("Koombiyo Express") @map("carrier_name")
+  trackingNumber String          @default("") @map("tracking_number")
+  milestoneIndex Int             @default(0) @map("milestone_index")
+  etaText        String          @default("2–4 Working Days") @map("eta_text")
+  proofPhotoUrl  String          @default("") @map("proof_photo_url")
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at")
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events         ShipmentEvent[]
+
+  @@map("shipments")
+}
+
+model ShipmentEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  shipmentId  String   @map("shipment_id") @db.Uuid
+  statusLabel String   @map("status_label")
+  location    String
+  description String
+  eventTime   DateTime @default(now()) @map("event_time")
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@map("shipment_events")
+}
+
+model AdminNotification {
+  id        String   @id @default(uuid()) @db.Uuid
+  type      String
+  title     String
+  message   String
+  orderId   String?  @map("order_id") @db.Uuid
+  productId String?  @map("product_id") @db.Uuid
+  linkHref  String   @default("/admin/orders") @map("link_href")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@map("admin_notifications")
+}
+
+model RestockAlert {
+  id        String         @id @default(uuid()) @db.Uuid
+  variantId String         @map("variant_id") @db.Uuid
+  contact   String
+  notified  Boolean        @default(false)
+  createdAt DateTime       @default(now()) @map("created_at")
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("restock_alerts")
+}
+
+model Review {
+  id         String   @id @default(uuid()) @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  orderId    String?  @map("order_id") @db.Uuid
+  authorName String   @map("author_name")
+  rating     Int
+  comment    String   @default("")
+  approved   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order      Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@map("reviews")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  actorLabel String   @default("system") @map("actor_label")
+  entity     String
+  entityId   String   @default("") @map("entity_id")
+  action     String
+  summary    String
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
+
+model NotificationTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventKey  String   @map("event_key")
+  channel   String   @default("whatsapp")
+  subject   String   @default("")
+  body      String
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([eventKey, channel], map: "notification_templates_event_channel_idx")
+  @@map("notification_templates")
+}

@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ym-bg: var(--ym-bg);
+  --color-ym-surface: var(--ym-surface);
+  --color-ym-blush: var(--ym-blush);
+  --color-ym-wash: var(--ym-wash);
+  --color-ym-taupe: var(--ym-taupe);
+  --color-ym-cta: var(--ym-cta);
+  --color-ym-ink: var(--ym-ink);
+  --color-ym-muted: var(--ym-muted);
+  --color-ym-border: var(--ym-border);
+  --color-ym-gold: var(--ym-gold);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--ym-bg);
+  color: var(--ym-ink);
+  font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-heading {
+  font-family: var(--font-heading), "Cormorant Garamond", Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
