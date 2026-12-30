@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import type { CatalogProductDTO } from "@/lib/storefront";
 import { formatLKR, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
@@ -53,17 +54,27 @@ export function ProductCard({
       : "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--ym-border)] bg-[var(--ym-surface)] transition hover:shadow-md">
+    <motion.article
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--ym-border)] bg-[var(--ym-surface)] transition-shadow hover:shadow-lg"
+    >
       <Link
         href={detailHref}
         className="relative aspect-[4/4] overflow-hidden border-b border-[var(--ym-border)] bg-[var(--ym-bg)]"
       >
-        <img
-          key={displayedImage}
-          src={displayedImage}
-          alt={activeSwatch ? `${product.title} — ${activeSwatch.label}` : product.title}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-        />
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={displayedImage}
+            src={displayedImage}
+            alt={activeSwatch ? `${product.title} — ${activeSwatch.label}` : product.title}
+            initial={{ opacity: 0, scale: 0.95, rotate: -1.5 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 1.02, rotate: 1.5 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </AnimatePresence>
         <span
           className={`absolute left-2.5 top-2.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeClass}`}
         >
@@ -146,6 +157,6 @@ export function ProductCard({
           {product.productType.showSizeChart ? "View Size Chart & Buy" : "View Details & Buy"}
         </Link>
       </div>
-    </article>
+    </motion.article>
   );
 }

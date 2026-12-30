@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Gift, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { HeroRackShowcase } from "@/components/storefront/HeroRackShowcase";
 import {
   getCatalogProducts,
   getCategoriesAndTypes,
@@ -70,6 +71,20 @@ export default async function HomePage() {
         const cfg = (sec.config ?? {}) as Record<string, string>;
 
         if (sec.type === "hero") {
+          if (products.length > 0) {
+            return (
+              <HeroRackShowcase
+                key={sec.id}
+                products={products}
+                currency={commerce}
+                lowStockThreshold={commerce.lowStockThreshold}
+                eyebrow={cfg.eyebrow || store.tagline}
+                headline={cfg.headline || "Handmade With Love"}
+                ctaHref={cfg.ctaHref || "/shop"}
+              />
+            );
+          }
+
           return (
             <section
               key={sec.id}

@@ -1,0 +1,443 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import type { CatalogProductDTO } from "@/lib/storefront";
+import { formatLKR, type CurrencyConfig } from "@/lib/currency";
+import { deriveStockStatus } from "@/lib/stock";
+import { useCart } from "./CartProvider";
+
+type HeroRackShowcaseProps = {
+  products: CatalogProductDTO[];
+  currency: CurrencyConfig;
+  lowStockThreshold: number;
+  eyebrow: string;
+  headline: string;
+  ctaHref: string;
+};
+
+function HangerHook({ compact = false }: { compact?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 120 44"
+      className={`mx-auto shrink-0 drop-shadow-md ${compact ? "h-7 w-20" : "h-10 w-28"}`}
+      aria-hidden="true"
+    >
+      <path
+        d="M60 1 C67 1 69 8 63 12 C60 14 60 17 60 20"
+        fill="none"
+        stroke="var(--ym-gold)"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M60 19 L12 39 C9 40 10 43 14 43 L106 43 C110 43 111 40 108 39 Z"
+        fill="var(--ym-taupe)"
+        stroke="var(--ym-blush)"
+        strokeOpacity="0.35"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function HeroRackShowcase({
+  products,
+  currency,
+  lowStockThreshold
+}: HeroRackShowcaseProps) {
+  const { addItem } = useCart();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedColorByProduct, setSelectedColorByProduct] = useState<Record<string, string>>({});
+  const [selectedSizeByProduct, setSelectedSizeByProduct] = useState<Record<string, string>>({});
+
+  // Subtle 3D mouse parallax
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 20 });
+  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 20 });
+  const bgTextX = useTransform(smoothX, [-0.5, 0.5], [22, -22]);
+  const bgTextY = useTransform(smoothY, [-0.5, 0.5], [12, -12]);
+  const itemRotateY = useTransform(smoothX, [-0.5, 0.5], [-7, 7]);
+
+  if (products.length === 0) return null;
+
+  const total = products.length;
+  const activeProduct = products[activeIndex % total];
+  const nextProduct1 = total > 1 ? products[(activeIndex + 1) % total] : null;
+  const nextProduct2 = total > 2 ? products[(activeIndex + 2) % total] : null;
+
+  const activeColorId =
+    selectedColorByProduct[activeProduct.id] ?? activeProduct.swatches[0]?.id ?? "";
+
+  const colorVariants = activeColorId
+    ? activeProduct.variants.filter((v) => v.colorValueId === activeColorId)
+    : activeProduct.variants;
+
+  const sizes = Array.from(
+    new Set(colorVariants.map((v) => v.sizeLabel).filter(Boolean))
+  );
+
+  const activeSize =
+    selectedSizeByProduct[activeProduct.id] && sizes.includes(selectedSizeByProduct[activeProduct.id])
+      ? selectedSizeByProduct[activeProduct.id]
+      : sizes[0] ?? "";
+
+  const activeSwatch = activeProduct.swatches.find((s) => s.id === activeColorId);
+  const activeImage =
+    activeSwatch?.imageUrl || activeProduct.media[0]?.url || "/seed/brand-logo-card.png";
+
+  const activeVariant =
+    colorVariants.find((v) => !v.sizeLabel || v.sizeLabel === activeSize) ??
+    colorVariants[0] ??
+    activeProduct.variants[0];
+
+  const stock = activeVariant
+    ? deriveStockStatus(
+        activeVariant.onHandQty,
+        activeVariant.reservedQty,
+        lowStockThreshold,
+        activeVariant.allowPreorder
+      )
+    : { status: "OUT_OF_STOCK" as const, availableQty: 0, label: "Out of Stock" };
+
+  const basePrice = activeVariant?.priceCents ?? 0;
+  const salePrice = activeVariant?.salePriceCents ?? basePrice;
+  const hasSale = salePrice < basePrice;
+
+  const watermarkWord = (
+    activeProduct.category?.name ||
+    activeProduct.productType.slug ||
+    "YARNMUSE"
+  )
+    .split(" ")[0]
+    .toUpperCase();
+
+  function handleMouseMove(e: React.MouseEvent<HTMLElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+  }
+
+  function handlePrev() {
+    setActiveIndex((i) => (i - 1 + total) % total);
+  }
+
+  function handleNext() {
+    setActiveIndex((i) => (i + 1) % total);
+  }
+
+  function handleAddToBag() {
+    if (!activeVariant || stock.status === "OUT_OF_STOCK") return;
+    addItem({
+      variantId: activeVariant.id,
+      productId: activeProduct.id,
+      slug: activeProduct.slug,
+      title: activeProduct.title,
+      variantTitle: activeVariant.title,
+      sku: activeVariant.sku,
+      imageUrl: activeImage,
+      unitPriceCents: salePrice,
+      qty: 1,
+      isFragile: activeProduct.isFragile,
+      allowGiftWrap: activeProduct.allowGiftWrap
+    });
+  }
+
+  function getThumbFor(p: CatalogProductDTO) {
+    const cId = selectedColorByProduct[p.id] ?? p.swatches[0]?.id;
+    const sw = p.swatches.find((s) => s.id === cId);
+    return sw?.imageUrl || p.media[0]?.url || "/seed/brand-logo-card.png";
+  }
+
+  return (
+    <section
+      onMouseMove={handleMouseMove}
+      style={{
+        background:
+          "linear-gradient(125deg, var(--ym-ink) 0%, #3A302B 48%, var(--ym-cta) 100%)",
+        perspective: "1200px"
+      }}
+      className="relative min-h-[78vh] flex flex-col justify-between overflow-hidden border-b border-[var(--ym-border)] text-[var(--ym-bg)]"
+    >
+      {/* Subtle Botanical Depth Silhouette (Left & Center) */}
+      <svg
+        viewBox="0 0 600 600"
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 bottom-0 h-[85%] w-auto opacity-20"
+      >
+        <path
+          d="M120 600 C130 420, 210 260, 340 120 C240 280, 220 440, 260 600 Z"
+          fill="var(--ym-blush)"
+        />
+        <path
+          d="M40 600 C60 440, 120 310, 240 190 C140 340, 120 470, 150 600 Z"
+          fill="var(--ym-taupe)"
+        />
+        <path
+          d="M220 600 C250 470, 330 350, 450 260 C340 380, 310 490, 330 600 Z"
+          fill="var(--ym-blush)"
+        />
+      </svg>
+
+      {/* Top Brass Hanging Rail */}
+      <div
+        aria-hidden="true"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent 0%, var(--ym-taupe) 10%, var(--ym-gold) 50%, var(--ym-taupe) 90%, transparent 100%)"
+        }}
+        className="relative z-20 mx-auto mt-6 h-[3px] w-[94%] max-w-7xl rounded-full shadow-md"
+      />
+
+      {/* Giant Background Watermark Typography */}
+      <motion.div
+        style={{ x: bgTextX, y: bgTextY }}
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
+      >
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={watermarkWord}
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 0.12, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 1.04 }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            style={{ color: "var(--ym-blush)" }}
+            className="font-heading text-[24vw] sm:text-[17vw] font-bold tracking-widest leading-none whitespace-nowrap"
+          >
+            {watermarkWord}
+          </motion.span>
+        </AnimatePresence>
+      </motion.div>
+
+      {/* Unboxed 3D Hanging Rack Stage */}
+      <div className="relative z-20 mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
+        <div className="grid grid-cols-1 items-start md:grid-cols-12">
+          {/* Active Large Hanging Item (Left-Center, No Box) */}
+          <div className="md:col-span-6 flex justify-center md:justify-center -mt-1">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${activeProduct.id}-${activeColorId}`}
+                style={{ rotateY: itemRotateY, transformOrigin: "top center" }}
+                initial={{ opacity: 0, y: -6, rotate: -3.5, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, rotate: 3.5, scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                className="flex flex-col items-center"
+              >
+                <HangerHook />
+                <Link
+                  href={`/product/${activeProduct.slug}${activeSwatch ? `?color=${encodeURIComponent(activeSwatch.label)}` : ""}`}
+                  className="group -mt-2 block"
+                >
+                  <img
+                    src={activeImage}
+                    alt={activeSwatch ? `${activeProduct.title} — ${activeSwatch.label}` : activeProduct.title}
+                    style={{ filter: "drop-shadow(0 28px 36px rgba(0,0,0,0.45))" }}
+                    className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                </Link>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Secondary Hanging Items Along the Rail (Right, Unboxed) */}
+          <div className="hidden md:flex md:col-span-6 items-start justify-around -mt-1">
+            {nextProduct1 && (
+              <motion.button
+                type="button"
+                onClick={handleNext}
+                whileHover={{ scale: 1.04, y: 2 }}
+                className="flex flex-col items-center opacity-85 transition cursor-pointer"
+                aria-label={`Select ${nextProduct1.title}`}
+              >
+                <HangerHook compact />
+                <img
+                  src={getThumbFor(nextProduct1)}
+                  alt={nextProduct1.title}
+                  style={{ filter: "drop-shadow(0 20px 24px rgba(0,0,0,0.35))" }}
+                  className="-mt-2 h-52 w-48 lg:h-64 lg:w-56 object-contain"
+                />
+              </motion.button>
+            )}
+
+            {nextProduct2 && (
+              <motion.button
+                type="button"
+                onClick={() => setActiveIndex((activeIndex + 2) % total)}
+                whileHover={{ scale: 1.04, y: 2 }}
+                className="hidden lg:flex flex-col items-center opacity-70 transition cursor-pointer"
+                aria-label={`Select ${nextProduct2.title}`}
+              >
+                <HangerHook compact />
+                <img
+                  src={getThumbFor(nextProduct2)}
+                  alt={nextProduct2.title}
+                  style={{ filter: "drop-shadow(0 16px 20px rgba(0,0,0,0.3))" }}
+                  className="-mt-2 h-44 w-40 object-contain"
+                />
+              </motion.button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom HUD Overlay: Left (Title, Price, Sizes, Add to Bag) & Right (Swatches, Prev/Next) */}
+      <div className="relative z-30 mx-auto w-full max-w-7xl px-4 pb-8 pt-2 sm:px-6 lg:pb-10">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          {/* Bottom-Left Controls */}
+          <div className="space-y-3 max-w-md">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeProduct.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-1"
+              >
+                <Link
+                  href={`/product/${activeProduct.slug}`}
+                  className="block font-heading text-3xl sm:text-4xl font-semibold text-[var(--ym-bg)] hover:underline"
+                >
+                  {activeProduct.title}
+                </Link>
+                {activeProduct.subtitle && (
+                  <p className="text-xs sm:text-sm text-[var(--ym-blush)]/85 line-clamp-1">
+                    {activeProduct.subtitle}
+                  </p>
+                )}
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="flex items-baseline gap-2.5 tabular-nums">
+              <span className="text-2xl font-bold text-[var(--ym-bg)]">
+                {formatLKR(salePrice, currency)}
+              </span>
+              {hasSale && (
+                <span className="text-sm text-[var(--ym-blush)]/65 line-through">
+                  {formatLKR(basePrice, currency)}
+                </span>
+              )}
+            </div>
+
+            {/* Circular Size Pills (S M L XL) */}
+            {sizes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {sizes.map((sz) => {
+                  const isSelected = sz === activeSize;
+                  return (
+                    <motion.button
+                      key={sz}
+                      type="button"
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() =>
+                        setSelectedSizeByProduct((prev) => ({ ...prev, [activeProduct.id]: sz }))
+                      }
+                      style={
+                        isSelected
+                          ? {
+                              backgroundColor: "var(--ym-bg)",
+                              color: "var(--ym-ink)",
+                              borderColor: "var(--ym-bg)"
+                            }
+                          : {
+                              backgroundColor: "transparent",
+                              color: "var(--ym-bg)",
+                              borderColor: "rgba(250,245,242,0.4)"
+                            }
+                      }
+                      className="flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold transition hover:border-[var(--ym-bg)]"
+                    >
+                      {sz}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Add to Bag Pill */}
+            <div className="pt-1">
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.95 }}
+                disabled={stock.status === "OUT_OF_STOCK"}
+                onClick={handleAddToBag}
+                style={
+                  stock.status === "OUT_OF_STOCK"
+                    ? undefined
+                    : { backgroundColor: "var(--ym-cta)", color: "var(--ym-bg)" }
+                }
+                className="min-w-[200px] rounded-full px-8 py-3 text-xs sm:text-sm font-semibold shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:bg-white/20 disabled:text-white/60"
+              >
+                {stock.status === "OUT_OF_STOCK" ? "Out of Stock" : "Add to bag"}
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Bottom-Right Controls: Swatches & Previous / Next */}
+          <div className="flex flex-col items-start md:items-end gap-3">
+            {activeProduct.swatches.length > 0 && (
+              <div className="flex items-center gap-2.5">
+                {activeProduct.swatches.map((sw) => {
+                  const isActive = sw.id === activeColorId;
+                  return (
+                    <button
+                      key={sw.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedColorByProduct((prev) => ({
+                          ...prev,
+                          [activeProduct.id]: sw.id
+                        }))
+                      }
+                      title={sw.label}
+                      aria-label={`Select color ${sw.label}`}
+                      className="relative flex h-9 w-9 items-center justify-center rounded-full"
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="heroSwatchRing"
+                          className="absolute inset-0 rounded-full border-2 border-[var(--ym-bg)]"
+                          transition={{ type: "spring", stiffness: 320, damping: 26 }}
+                        />
+                      )}
+                      <span
+                        className="h-7 w-7 rounded-full border border-white/25 shadow-sm"
+                        style={{ backgroundColor: sw.hexColor }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {total > 1 && (
+              <div className="flex items-center gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.94 }}
+                  onClick={handlePrev}
+                  className="rounded-full border border-[var(--ym-blush)]/45 bg-black/15 px-5 py-1.5 text-xs font-medium text-[var(--ym-bg)] backdrop-blur-sm transition hover:bg-black/30"
+                >
+                  Previous
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.94 }}
+                  onClick={handleNext}
+                  className="rounded-full border border-[var(--ym-blush)]/45 bg-black/15 px-5 py-1.5 text-xs font-medium text-[var(--ym-bg)] backdrop-blur-sm transition hover:bg-black/30"
+                >
+                  Next
+                </motion.button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

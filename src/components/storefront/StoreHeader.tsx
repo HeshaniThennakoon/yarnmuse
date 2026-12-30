@@ -143,16 +143,6 @@ export function StoreHeader({
                           ))}
                         </div>
                       )}
-
-                      <div className="border-t border-[var(--ym-border)] pt-2">
-                        <Link
-                          href="/shop"
-                          onClick={() => setCatDropdownOpen(false)}
-                          className="block rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ym-cta)] hover:bg-[var(--ym-wash)]"
-                        >
-                          View All Collection →
-                        </Link>
-                      </div>
                     </div>
                   </div>
                 )}

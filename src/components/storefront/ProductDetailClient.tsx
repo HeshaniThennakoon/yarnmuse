@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Check, Clock, Gift, ShieldAlert } from "lucide-react";
 import type { CatalogProductDTO } from "@/lib/storefront";
 import { formatLKR, type CurrencyConfig } from "@/lib/currency";
@@ -106,12 +107,18 @@ export function ProductDetailClient({
         {/* Left: Product Photo synced to color/finish swatch */}
         <div className="lg:col-span-6 space-y-3">
           <div className="overflow-hidden rounded-3xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-4">
-            <img
-              key={displayedImage}
-              src={displayedImage}
-              alt={activeSwatch ? `${product.title} — ${activeSwatch.label}` : product.title}
-              className="aspect-square w-full rounded-2xl object-contain bg-[var(--ym-bg)]"
-            />
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={`${displayedImage}-${selectedColorId}`}
+                src={displayedImage}
+                alt={activeSwatch ? `${product.title} — ${activeSwatch.label}` : product.title}
+                initial={{ opacity: 0, scale: 0.94, rotate: -2.5 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ opacity: 0, scale: 0.97, rotate: 2 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                className="aspect-square w-full rounded-2xl object-contain bg-[var(--ym-bg)]"
+              />
+            </AnimatePresence>
           </div>
           {product.swatches.length > 1 && (
             <div className="grid grid-cols-4 gap-2">
@@ -259,8 +266,9 @@ export function ProductDetailClient({
             </label>
           )}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.97 }}
             disabled={stock.status === "OUT_OF_STOCK"}
             onClick={handleAddToBag}
             style={
@@ -275,7 +283,7 @@ export function ProductDetailClient({
               : stock.status === "PREORDER"
               ? `Pre-Order · ${formatLKR(salePrice, currency)}`
               : `Add to Bag · ${formatLKR(salePrice, currency)}`}
-          </button>
+          </motion.button>
 
           {addedBanner && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300">
