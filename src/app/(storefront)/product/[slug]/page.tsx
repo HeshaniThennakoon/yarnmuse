@@ -9,10 +9,10 @@ export default async function ProductPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ color?: string }>;
+  searchParams: Promise<{ color?: string; variant?: string }>;
 }) {
   const { slug } = await params;
-  const { color } = await searchParams;
+  const { color, variant } = await searchParams;
   const [{ commerce }, allProducts] = await Promise.all([
     getSiteShell(),
     getCatalogProducts()
@@ -25,6 +25,7 @@ export default async function ProductPage({
     <ProductDetailClient
       product={product}
       initialColorLabel={color}
+      initialVariantId={variant}
       currency={commerce}
       lowStockThreshold={commerce.lowStockThreshold}
     />

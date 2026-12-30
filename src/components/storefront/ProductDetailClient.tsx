@@ -14,20 +14,30 @@ import { ProductVisual3D } from "./ProductVisual3D";
 export function ProductDetailClient({
   product,
   initialColorLabel,
+  initialVariantId,
   currency,
   lowStockThreshold
 }: {
   product: CatalogProductDTO;
   initialColorLabel?: string;
+  initialVariantId?: string;
   currency: CurrencyConfig;
   lowStockThreshold: number;
 }) {
   const { addItem, items, liveStockMap } = useCart();
 
+  const initialVariant = initialVariantId
+    ? product.variants.find((v) => v.id === initialVariantId)
+    : undefined;
+
   const initialSwatch =
+    (initialVariant?.colorValueId
+      ? product.swatches.find((s) => s.id === initialVariant.colorValueId)
+      : undefined) ??
     product.swatches.find(
       (s) => s.label.toLowerCase() === (initialColorLabel ?? "").toLowerCase()
-    ) ?? product.swatches[0];
+    ) ??
+    product.swatches[0];
 
   const [selectedColorId, setSelectedColorId] = useState<string>(initialSwatch?.id ?? "");
 
@@ -39,7 +49,11 @@ export function ProductDetailClient({
     new Set(colorVariants.map((v) => v.sizeLabel).filter(Boolean))
   );
 
-  const [selectedSize, setSelectedSize] = useState<string>(sizes[0] ?? "");
+  const [selectedSize, setSelectedSize] = useState<string>(
+    initialVariant?.sizeLabel && sizes.includes(initialVariant.sizeLabel)
+      ? initialVariant.sizeLabel
+      : sizes[0] ?? ""
+  );
   const [customNote, setCustomNote] = useState("");
   const [addedBanner, setAddedBanner] = useState(false);
   const [viewMode, setViewMode] = useState<"3d" | "photo">("3d");

@@ -164,35 +164,37 @@ export default function CartPage() {
                     }`}
                   >
                     <div className="flex items-center gap-4">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="h-20 w-20 rounded-xl border border-[var(--ym-border)] object-cover shrink-0 bg-[var(--ym-bg)]"
-                      />
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <Link
-                          href={`/product/${item.slug}`}
-                          className="font-semibold text-sm text-[var(--ym-ink)] truncate block hover:underline"
-                        >
-                          {item.title}
-                        </Link>
-                        <div className="text-xs text-[var(--ym-muted)]">
-                          {item.variantTitle} · {item.sku}
-                        </div>
-                        {item.customNote && (
-                          <div className="text-xs text-[var(--ym-taupe)]">Note: {item.customNote}</div>
-                        )}
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold tabular-nums">
-                            {formatLKR(item.unitPriceCents, meta)}
-                          </span>
-                          {!isSoldOut && !allowPreorder && typeof availableQty === "number" && availableQty <= 5 && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
-                              Only {availableQty} left
-                            </span>
+                      <Link
+                        href={`/product/${item.slug}?variant=${encodeURIComponent(item.variantId)}`}
+                        className="flex min-w-0 flex-1 items-center gap-4 group"
+                      >
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="h-20 w-20 rounded-xl border border-[var(--ym-border)] object-cover shrink-0 bg-[var(--ym-bg)] transition group-hover:opacity-90"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="font-semibold text-sm text-[var(--ym-ink)] truncate group-hover:underline">
+                            {item.title}
+                          </div>
+                          <div className="text-xs text-[var(--ym-muted)]">
+                            {item.variantTitle} · {item.sku}
+                          </div>
+                          {item.customNote && (
+                            <div className="text-xs text-[var(--ym-taupe)]">Note: {item.customNote}</div>
                           )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold tabular-nums">
+                              {formatLKR(item.unitPriceCents, meta)}
+                            </span>
+                            {!isSoldOut && !allowPreorder && typeof availableQty === "number" && availableQty <= 5 && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                                Only {availableQty} left
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </Link>
 
                       <div className="flex items-center gap-2 shrink-0">
                         <button
