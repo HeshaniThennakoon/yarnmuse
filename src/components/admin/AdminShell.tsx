@@ -106,7 +106,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen bg-[var(--ym-bg)] text-[var(--ym-ink)]">
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden lg:flex w-64 shrink-0 flex-col border-r border-[var(--ym-border)] bg-[#161311] text-[#F4ECE6]">
+      <aside className="no-print hidden lg:sticky lg:top-0 lg:flex lg:h-screen w-64 shrink-0 flex-col border-r border-[var(--ym-border)] bg-[#161311] text-[#F4ECE6]">
         <div className="flex items-center gap-2.5 border-b border-[#352D28] px-5 py-4">
           {lightLogoUrl && (
             <img
@@ -124,7 +124,7 @@ export function AdminShell({
             </div>
           </div>
         </div>
-        <nav className="flex-1 space-y-1 p-3 text-xs font-medium">
+        <nav className="flex-1 overflow-y-auto space-y-1 p-3 text-xs font-medium">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active =
