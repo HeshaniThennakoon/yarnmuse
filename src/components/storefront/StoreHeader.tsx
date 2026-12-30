@@ -41,6 +41,21 @@ export function StoreHeader({
   const [catDropdownOpen, setCatDropdownOpen] = useState(false);
   const [mobileCatsOpen, setMobileCatsOpen] = useState(true);
   const headerLinks = menuItems.filter((m) => m.location === "header");
+  const shopAllLink = headerLinks.find((m) => m.href === "/shop") ?? {
+    id: "nav-shop",
+    label: "Shop All",
+    href: "/shop"
+  };
+  const giveawayLink = headerLinks.find((m) => m.href.startsWith("/giveaway")) ?? {
+    id: "nav-giveaway",
+    label: "Giveaway",
+    href: "/giveaway/handmade-gift-draw"
+  };
+  const trackLink = headerLinks.find((m) => m.href === "/track") ?? {
+    id: "nav-track",
+    label: "Track Order",
+    href: "/track"
+  };
 
   const unlinkedCategories = categories.filter(
     (c) => !c.productTypeId || !productTypes.some((pt) => pt.id === c.productTypeId)
@@ -78,6 +93,13 @@ export function StoreHeader({
           </div>
 
           <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[var(--ym-muted)]">
+            <Link
+              href={shopAllLink.href}
+              className="transition hover:text-[var(--ym-ink)] whitespace-nowrap"
+            >
+              {shopAllLink.label}
+            </Link>
+
             {hasTaxonomy && (
               <div
                 className="relative"
@@ -149,15 +171,18 @@ export function StoreHeader({
               </div>
             )}
 
-            {headerLinks.map((link) => (
-              <Link
-                key={link.id}
-                href={link.href}
-                className="transition hover:text-[var(--ym-ink)] whitespace-nowrap"
-              >
-                {link.label}
-              </Link>
-            ))}
+            <Link
+              href={giveawayLink.href}
+              className="transition hover:text-[var(--ym-ink)] whitespace-nowrap"
+            >
+              {giveawayLink.label}
+            </Link>
+            <Link
+              href={trackLink.href}
+              className="transition hover:text-[var(--ym-ink)] whitespace-nowrap"
+            >
+              {trackLink.label}
+            </Link>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -200,6 +225,14 @@ export function StoreHeader({
               </button>
             </div>
             <nav className="mt-5 flex flex-col gap-1">
+              <Link
+                href={shopAllLink.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--ym-ink)] hover:bg-[var(--ym-wash)]"
+              >
+                {shopAllLink.label}
+              </Link>
+
               {hasTaxonomy && (
                 <div className="mb-2 rounded-xl border border-[var(--ym-border)] bg-[var(--ym-bg)] p-2">
                   <button
@@ -251,16 +284,20 @@ export function StoreHeader({
                 </div>
               )}
 
-              {headerLinks.map((link) => (
-                <Link
-                  key={link.id}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--ym-ink)] hover:bg-[var(--ym-wash)]"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              <Link
+                href={giveawayLink.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--ym-ink)] hover:bg-[var(--ym-wash)]"
+              >
+                {giveawayLink.label}
+              </Link>
+              <Link
+                href={trackLink.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--ym-ink)] hover:bg-[var(--ym-wash)]"
+              >
+                {trackLink.label}
+              </Link>
               <Link
                 href="/admin"
                 onClick={() => setMobileMenuOpen(false)}

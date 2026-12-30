@@ -147,12 +147,8 @@ async function seed() {
     await db.menuItem.createMany({
       data: [
         { location: "header", label: "Shop All", href: "/shop", sortOrder: 1 },
-        { location: "header", label: "Clothing", href: "/shop?type=clothing", sortOrder: 2 },
-        { location: "header", label: "Crochet", href: "/shop?type=crochet", sortOrder: 3 },
-        { location: "header", label: "Jewelry", href: "/shop?type=jewelry", sortOrder: 4 },
-        { location: "header", label: "Gifts", href: "/shop?type=gift", sortOrder: 5 },
-        { location: "header", label: "Giveaway", href: "/giveaway/handmade-gift-draw", sortOrder: 6 },
-        { location: "header", label: "Track Order", href: "/track", sortOrder: 7 },
+        { location: "header", label: "Giveaway", href: "/giveaway/handmade-gift-draw", sortOrder: 2 },
+        { location: "header", label: "Track Order", href: "/track", sortOrder: 3 },
         { location: "footer_help", label: "About Us", href: "/about", sortOrder: 1 },
         { location: "footer_help", label: "Delivery Info", href: "/delivery", sortOrder: 2 },
         { location: "footer_help", label: "Returns & Exchanges", href: "/returns", sortOrder: 3 },

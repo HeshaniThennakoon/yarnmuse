@@ -175,11 +175,8 @@ export async function getSiteShell() {
       },
       menus: [
         { id: "m1", location: "header", label: "Shop All", href: "/shop", sortOrder: 1, enabled: true },
-        { id: "m2", location: "header", label: "Clothing", href: "/shop?type=clothing", sortOrder: 2, enabled: true },
-        { id: "m3", location: "header", label: "Crochet", href: "/shop?type=crochet", sortOrder: 3, enabled: true },
-        { id: "m4", location: "header", label: "Jewelry", href: "/shop?type=jewelry", sortOrder: 4, enabled: true },
-        { id: "m5", location: "header", label: "Gifts", href: "/shop?type=gift", sortOrder: 5, enabled: true },
-        { id: "m6", location: "header", label: "Track Order", href: "/track", sortOrder: 6, enabled: true }
+        { id: "m2", location: "header", label: "Giveaway", href: "/giveaway/handmade-gift-draw", sortOrder: 2, enabled: true },
+        { id: "m3", location: "header", label: "Track Order", href: "/track", sortOrder: 3, enabled: true }
       ]
     };
   }
