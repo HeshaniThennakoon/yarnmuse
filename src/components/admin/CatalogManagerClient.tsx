@@ -3,6 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import {
+  CategoriesPanel,
+  ProductTypesPanel,
+  type AdminCategoryRow,
+  type AdminProductTypeRow
+} from "./TaxonomyManager";
 import { formatLKR, rupeesToCents, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
 
@@ -80,14 +86,8 @@ type ProductFormState = {
 };
 
 type MetaProps = {
-  productTypes: Array<{
-    id: string;
-    slug: string;
-    name: string;
-    showSizeChart: boolean;
-    isFragileDefault: boolean;
-  }>;
-  categories: Array<{ id: string; name: string }>;
+  productTypes: AdminProductTypeRow[];
+  categories: AdminCategoryRow[];
   sizeCharts: Array<{ id: string; name: string }>;
   products: ProductRow[];
   variants: VariantRow[];
@@ -105,6 +105,7 @@ export function CatalogManagerClient({
   lowStockThreshold
 }: MetaProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"products" | "types" | "categories">("products");
   const [msg, setMsg] = useState("");
   const [formState, setFormState] = useState<ProductFormState | null>(null);
   const [saving, setSaving] = useState(false);
@@ -341,13 +342,52 @@ export function CatalogManagerClient({
             Manage Clothing, Crochet, Earrings/Pendants &amp; Gift Items — edits reflect live on the site.
           </p>
         </div>
+        {activeTab === "products" && (
+          <button
+            type="button"
+            onClick={() => (formState && !formState.id ? setFormState(null) : openCreateForm())}
+            style={{ backgroundColor: "var(--ym-ink)", color: "var(--ym-bg)" }}
+            className="rounded-full px-5 py-2 text-xs font-semibold"
+          >
+            {formState && !formState.id ? "Close Form" : "+ New Product"}
+          </button>
+        )}
+      </div>
+
+      {/* Catalog Section Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[var(--ym-border)] pb-3 text-xs">
         <button
           type="button"
-          onClick={() => (formState && !formState.id ? setFormState(null) : openCreateForm())}
-          style={{ backgroundColor: "var(--ym-ink)", color: "var(--ym-bg)" }}
-          className="rounded-full px-5 py-2 text-xs font-semibold"
+          onClick={() => setActiveTab("products")}
+          className={`rounded-full px-4 py-1.5 font-semibold transition ${
+            activeTab === "products"
+              ? "bg-[var(--ym-ink)] text-[var(--ym-bg)]"
+              : "border border-[var(--ym-border)] bg-[var(--ym-surface)] hover:bg-[var(--ym-wash)]"
+          }`}
         >
-          {formState && !formState.id ? "Close Form" : "+ New Product"}
+          Products &amp; Variants ({products.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("types")}
+          className={`rounded-full px-4 py-1.5 font-semibold transition ${
+            activeTab === "types"
+              ? "bg-[var(--ym-ink)] text-[var(--ym-bg)]"
+              : "border border-[var(--ym-border)] bg-[var(--ym-surface)] hover:bg-[var(--ym-wash)]"
+          }`}
+        >
+          Product Types ({productTypes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("categories")}
+          className={`rounded-full px-4 py-1.5 font-semibold transition ${
+            activeTab === "categories"
+              ? "bg-[var(--ym-ink)] text-[var(--ym-bg)]"
+              : "border border-[var(--ym-border)] bg-[var(--ym-surface)] hover:bg-[var(--ym-wash)]"
+          }`}
+        >
+          Categories ({categories.length})
         </button>
       </div>
 
@@ -356,6 +396,17 @@ export function CatalogManagerClient({
           {msg}
         </div>
       )}
+
+      {activeTab === "types" && (
+        <ProductTypesPanel productTypes={productTypes} onStatus={setMsg} />
+      )}
+
+      {activeTab === "categories" && (
+        <CategoriesPanel categories={categories} productTypes={productTypes} onStatus={setMsg} />
+      )}
+
+      {activeTab === "products" && (
+        <>
 
       {/* Unified Create / Edit Product Form */}
       {formState && (
@@ -841,6 +892,8 @@ export function CatalogManagerClient({
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Gift, Home, Menu, PackageSearch, ShoppingBag, Store, X } from "lucide-react";
+import { ChevronDown, Gift, Home, Menu, PackageSearch, ShoppingBag, Store, X } from "lucide-react";
 import { AutoFitLogo } from "./AutoFitLogo";
 import { ThemeIconToggle } from "./ThemeIconToggle";
 import { useCart } from "./CartProvider";
 
 type MenuLink = { id: string; location: string; label: string; href: string };
+type NavProductType = { id: string; slug: string; name: string };
+type NavCategory = { id: string; slug: string; name: string; productTypeId: string | null };
 
 type StoreHeaderProps = {
   brandName: string;
@@ -18,6 +20,8 @@ type StoreHeaderProps = {
   announcementText: string;
   showThemeIconToggle: boolean;
   menuItems: MenuLink[];
+  productTypes?: NavProductType[];
+  categories?: NavCategory[];
 };
 
 export function StoreHeader({
@@ -28,11 +32,20 @@ export function StoreHeader({
   announcementEnabled,
   announcementText,
   showThemeIconToggle,
-  menuItems
+  menuItems,
+  productTypes = [],
+  categories = []
 }: StoreHeaderProps) {
   const { count } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [catDropdownOpen, setCatDropdownOpen] = useState(false);
+  const [mobileCatsOpen, setMobileCatsOpen] = useState(true);
   const headerLinks = menuItems.filter((m) => m.location === "header");
+
+  const unlinkedCategories = categories.filter(
+    (c) => !c.productTypeId || !productTypes.some((pt) => pt.id === c.productTypeId)
+  );
+  const hasTaxonomy = productTypes.length > 0 || categories.length > 0;
 
   return (
     <>
@@ -65,6 +78,87 @@ export function StoreHeader({
           </div>
 
           <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[var(--ym-muted)]">
+            {hasTaxonomy && (
+              <div
+                className="relative"
+                onMouseEnter={() => setCatDropdownOpen(true)}
+                onMouseLeave={() => setCatDropdownOpen(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setCatDropdownOpen((v) => !v)}
+                  aria-expanded={catDropdownOpen}
+                  className="inline-flex items-center gap-1 py-2 transition hover:text-[var(--ym-ink)] whitespace-nowrap"
+                >
+                  <span>Categories</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${catDropdownOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {catDropdownOpen && (
+                  <div className="absolute left-0 top-full z-50 w-72 rounded-2xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-3 shadow-xl">
+                    <div className="max-h-[70vh] overflow-y-auto space-y-3">
+                      {productTypes.map((pt) => {
+                        const childCats = categories.filter((c) => c.productTypeId === pt.id);
+                        return (
+                          <div key={pt.id} className="space-y-1">
+                            <Link
+                              href={`/shop?type=${encodeURIComponent(pt.slug)}`}
+                              onClick={() => setCatDropdownOpen(false)}
+                              className="block rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ym-ink)] hover:bg-[var(--ym-wash)]"
+                            >
+                              {pt.name}
+                            </Link>
+                            {childCats.length > 0 && (
+                              <div className="pl-3 space-y-0.5 border-l border-[var(--ym-border)] ml-2.5">
+                                {childCats.map((cat) => (
+                                  <Link
+                                    key={cat.id}
+                                    href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                                    onClick={() => setCatDropdownOpen(false)}
+                                    className="block rounded-lg px-2.5 py-1 text-xs text-[var(--ym-muted)] hover:bg-[var(--ym-wash)] hover:text-[var(--ym-ink)]"
+                                  >
+                                    {cat.name}
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {unlinkedCategories.length > 0 && (
+                        <div className="space-y-1 border-t border-[var(--ym-border)] pt-2">
+                          <div className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-[var(--ym-muted)]">
+                            More Categories
+                          </div>
+                          {unlinkedCategories.map((cat) => (
+                            <Link
+                              key={cat.id}
+                              href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                              onClick={() => setCatDropdownOpen(false)}
+                              className="block rounded-lg px-2.5 py-1 text-xs text-[var(--ym-muted)] hover:bg-[var(--ym-wash)] hover:text-[var(--ym-ink)]"
+                            >
+                              {cat.name}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="border-t border-[var(--ym-border)] pt-2">
+                        <Link
+                          href="/shop"
+                          onClick={() => setCatDropdownOpen(false)}
+                          className="block rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ym-cta)] hover:bg-[var(--ym-wash)]"
+                        >
+                          View All Collection →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {headerLinks.map((link) => (
               <Link
                 key={link.id}
@@ -98,7 +192,7 @@ export function StoreHeader({
             className="absolute inset-0 bg-black/45"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col bg-[var(--ym-surface)] border-r border-[var(--ym-border)] p-5 shadow-xl">
+          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-[var(--ym-surface)] border-r border-[var(--ym-border)] p-5 shadow-xl">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--ym-border)]">
               <AutoFitLogo
                 brandName={brandName}
@@ -116,6 +210,57 @@ export function StoreHeader({
               </button>
             </div>
             <nav className="mt-5 flex flex-col gap-1">
+              {hasTaxonomy && (
+                <div className="mb-2 rounded-xl border border-[var(--ym-border)] bg-[var(--ym-bg)] p-2">
+                  <button
+                    type="button"
+                    onClick={() => setMobileCatsOpen((v) => !v)}
+                    className="flex w-full items-center justify-between px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ym-ink)]"
+                  >
+                    <span>Categories &amp; Types</span>
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${mobileCatsOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {mobileCatsOpen && (
+                    <div className="mt-1 space-y-2 px-2 pb-1">
+                      {productTypes.map((pt) => {
+                        const childCats = categories.filter((c) => c.productTypeId === pt.id);
+                        return (
+                          <div key={pt.id} className="space-y-0.5">
+                            <Link
+                              href={`/shop?type=${encodeURIComponent(pt.slug)}`}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="block py-1 text-xs font-semibold text-[var(--ym-ink)]"
+                            >
+                              {pt.name}
+                            </Link>
+                            {childCats.map((cat) => (
+                              <Link
+                                key={cat.id}
+                                href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="block pl-3 py-0.5 text-xs text-[var(--ym-muted)]"
+                              >
+                                • {cat.name}
+                              </Link>
+                            ))}
+                          </div>
+                        );
+                      })}
+                      {unlinkedCategories.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block py-0.5 text-xs text-[var(--ym-muted)]"
+                        >
+                          {cat.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {headerLinks.map((link) => (
                 <Link
                   key={link.id}

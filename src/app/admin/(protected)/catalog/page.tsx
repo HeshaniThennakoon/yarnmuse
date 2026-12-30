@@ -6,9 +6,18 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminCatalogPage() {
   const { commerce } = await getSiteShell();
-  const [types, cats, charts, productRowsRaw, varRowsRaw] = await Promise.all([
-    db.productType.findMany({ orderBy: { sortOrder: "asc" } }),
-    db.category.findMany({ orderBy: { sortOrder: "asc" } }),
+  const [typesRaw, catsRaw, charts, productRowsRaw, varRowsRaw] = await Promise.all([
+    db.productType.findMany({
+      orderBy: { sortOrder: "asc" },
+      include: { _count: { select: { products: true } } }
+    }),
+    db.category.findMany({
+      orderBy: { sortOrder: "asc" },
+      include: {
+        productType: { select: { name: true } },
+        _count: { select: { products: true } }
+      }
+    }),
     db.sizeChart.findMany(),
     db.product.findMany({
       orderBy: [{ createdAt: "desc" }],
@@ -34,6 +43,33 @@ export default async function AdminCatalogPage() {
       }
     })
   ]);
+
+  const types = typesRaw.map((t) => ({
+    id: t.id,
+    slug: t.slug,
+    name: t.name,
+    description: t.description,
+    showSizeChart: t.showSizeChart,
+    isFragileDefault: t.isFragileDefault,
+    allowGiftOptions: t.allowGiftOptions,
+    allowCustomNote: t.allowCustomNote,
+    defaultLeadTimeDays: t.defaultLeadTimeDays,
+    sortOrder: t.sortOrder,
+    productCount: t._count.products
+  }));
+
+  const cats = catsRaw.map((c) => ({
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    description: c.description,
+    imageUrl: c.imageUrl,
+    productTypeId: c.productTypeId,
+    productTypeName: c.productType?.name ?? "—",
+    featured: c.featured,
+    sortOrder: c.sortOrder,
+    productCount: c._count.products
+  }));
 
   const products = productRowsRaw.map((p) => {
     const swatchValues = p.options[0]?.values ?? [];
