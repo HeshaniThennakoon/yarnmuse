@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { AlertTriangle, X } from "lucide-react";
 
 export type CartLine = {
   variantId: string;
@@ -16,6 +17,8 @@ export type CartLine = {
   isFragile: boolean;
   allowGiftWrap: boolean;
   customNote?: string;
+  maxStock?: number;
+  allowPreorder?: boolean;
 };
 
 type BagDropEvent = {
@@ -27,12 +30,15 @@ type BagDropEvent = {
 
 type CartContextValue = {
   items: CartLine[];
-  addItem: (item: CartLine) => void;
+  addItem: (item: CartLine) => boolean;
   updateQty: (variantId: string, qty: number) => void;
   removeItem: (variantId: string) => void;
   clearCart: () => void;
   count: number;
   subtotalCents: number;
+  liveStockMap: Record<string, number>;
+  stockAlert: string | null;
+  dismissStockAlert: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -42,7 +48,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [dropEvent, setDropEvent] = useState<BagDropEvent | null>(null);
+  const [stockAlert, setStockAlert] = useState<string | null>(null);
+  const [liveStockMap, setLiveStockMap] = useState<Record<string, number>>({});
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function showAlert(msg: string) {
+    setStockAlert(msg);
+    if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
+    alertTimerRef.current = setTimeout(() => setStockAlert(null), 6000);
+  }
 
   useEffect(() => {
     try {
@@ -63,9 +78,73 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, hydrated]);
 
-  function addItem(incoming: CartLine) {
+  // Subscribe to public real-time stock updates (SSE)
+  useEffect(() => {
+    if (!hydrated) return;
+    const es = new EventSource("/api/storefront/stock-events");
+    es.onmessage = (e) => {
+      try {
+        const ev = JSON.parse(e.data) as {
+          type?: string;
+          variantId?: string;
+          newOnHandQty?: number;
+        };
+        if (ev.type === "STOCK_UPDATED" && ev.variantId && typeof ev.newOnHandQty === "number") {
+          const vId = ev.variantId;
+          const qtyLeft = Math.max(0, ev.newOnHandQty);
+          setLiveStockMap((prev) => ({ ...prev, [vId]: qtyLeft }));
+
+          setItems((prev) => {
+            const match = prev.find((i) => i.variantId === vId);
+            if (!match) return prev;
+            if (!match.allowPreorder) {
+              if (qtyLeft <= 0) {
+                showAlert(`Heads up: "${match.title} (${match.variantTitle})" just sold out.`);
+              } else if (match.qty > qtyLeft) {
+                showAlert(
+                  `Stock updated: Only ${qtyLeft} left for "${match.title} (${match.variantTitle})". Please review your bag.`
+                );
+              }
+            }
+            return prev.map((i) => (i.variantId === vId ? { ...i, maxStock: qtyLeft } : i));
+          });
+        }
+      } catch {
+        // ignore malformed SSE
+      }
+    };
+    return () => es.close();
+  }, [hydrated]);
+
+  function addItem(incoming: CartLine): boolean {
+    const existing = items.find((i) => i.variantId === incoming.variantId);
+    const currentQty = existing?.qty ?? 0;
+    const knownMax =
+      liveStockMap[incoming.variantId] ?? incoming.maxStock ?? existing?.maxStock;
+    const isPreorder = incoming.allowPreorder ?? existing?.allowPreorder ?? false;
+
+    if (!isPreorder && typeof knownMax === "number") {
+      if (knownMax <= 0) {
+        showAlert(`"${incoming.title} (${incoming.variantTitle})" is currently sold out.`);
+        return false;
+      }
+      if (currentQty >= knownMax) {
+        showAlert(
+          `Only ${knownMax} left in stock for "${incoming.title} (${incoming.variantTitle})" — already in your bag.`
+        );
+        return false;
+      }
+    }
+
+    const allowedAddQty =
+      !isPreorder && typeof knownMax === "number"
+        ? Math.min(incoming.qty, Math.max(0, knownMax - currentQty))
+        : incoming.qty;
+
+    if (allowedAddQty <= 0) return false;
+
     const currentCount = items.reduce((sum, i) => sum + i.qty, 0);
-    const nextCount = currentCount + incoming.qty;
+    const nextCount = currentCount + allowedAddQty;
 
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.variantId === incoming.variantId);
@@ -73,12 +152,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const copy = [...prev];
         copy[idx] = {
           ...copy[idx],
-          qty: copy[idx].qty + incoming.qty,
+          qty: copy[idx].qty + allowedAddQty,
+          maxStock: typeof knownMax === "number" ? knownMax : copy[idx].maxStock,
+          allowPreorder: isPreorder,
           customNote: incoming.customNote ?? copy[idx].customNote
         };
         return copy;
       }
-      return [...prev, incoming];
+      return [
+        ...prev,
+        {
+          ...incoming,
+          qty: allowedAddQty,
+          maxStock: typeof knownMax === "number" ? knownMax : incoming.maxStock,
+          allowPreorder: isPreorder
+        }
+      ];
     });
 
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -91,6 +180,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     timerRef.current = setTimeout(() => {
       setDropEvent(null);
     }, 2200);
+
+    return true;
   }
 
   function updateQty(variantId: string, qty: number) {
@@ -99,7 +190,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) => (i.variantId === variantId ? { ...i, qty } : i))
+      prev.map((i) => {
+        if (i.variantId !== variantId) return i;
+        const knownMax = liveStockMap[variantId] ?? i.maxStock;
+        if (!i.allowPreorder && typeof knownMax === "number" && qty > knownMax) {
+          showAlert(`Only ${knownMax} unit(s) available for "${i.title} (${i.variantTitle})".`);
+          return { ...i, qty: Math.max(1, knownMax), maxStock: knownMax };
+        }
+        return { ...i, qty };
+      })
     );
   }
 
@@ -116,9 +215,44 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, updateQty, removeItem, clearCart, count, subtotalCents }}
+      value={{
+        items,
+        addItem,
+        updateQty,
+        removeItem,
+        clearCart,
+        count,
+        subtotalCents,
+        liveStockMap,
+        stockAlert,
+        dismissStockAlert: () => setStockAlert(null)
+      }}
     >
       {children}
+
+      {/* Live Stock Alert Toast */}
+      <AnimatePresence>
+        {stockAlert && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            role="status"
+            className="fixed left-1/2 top-20 z-50 flex w-[92vw] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-950 shadow-xl dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span className="flex-1">{stockAlert}</span>
+            <button
+              type="button"
+              onClick={() => setStockAlert(null)}
+              aria-label="Dismiss stock alert"
+              className="rounded p-0.5 opacity-70 hover:opacity-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Branded Yarnmuse "Drop Into Bag" Overlay Animation */}
       <AnimatePresence>
@@ -139,7 +273,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               transition={{ type: "spring", stiffness: 200, damping: 24 }}
               className="relative flex flex-col items-center"
             >
-              {/* Unboxed Product Dropping Straight Into the Open Bag */}
               <motion.img
                 src={dropEvent.imageUrl}
                 alt={dropEvent.title}
@@ -150,13 +283,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 className="relative z-10 h-40 w-40 object-contain"
               />
 
-              {/* Detailed Yarnmuse Boutique Shopping Bag */}
               <motion.div
                 animate={{ scaleY: [1, 1, 0.94, 1.02, 1] }}
                 transition={{ delay: 0.65, duration: 0.42 }}
                 className="relative -mt-12 flex flex-col items-center"
               >
-                {/* Pleated Blush Tissue Paper */}
                 <svg
                   viewBox="0 0 220 46"
                   className="w-52 -mb-3 drop-shadow-sm relative z-10"
@@ -171,13 +302,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   />
                 </svg>
 
-                {/* Braided Cream Rope Handles + Brass Grommets */}
                 <svg
                   viewBox="0 0 220 70"
                   className="relative z-30 -mb-11 w-52 pointer-events-none"
                   aria-hidden="true"
                 >
-                  {/* Back Handle */}
                   <path
                     d="M68 54 C68 12, 152 12, 152 54"
                     fill="none"
@@ -185,7 +314,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     strokeWidth="9"
                     strokeLinecap="round"
                   />
-                  {/* Front Handle */}
                   <path
                     d="M64 58 C64 16, 148 16, 148 58"
                     fill="none"
@@ -193,12 +321,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     strokeWidth="10"
                     strokeLinecap="round"
                   />
-                  {/* Gold / Brass Grommets */}
                   <circle cx="64" cy="58" r="7" fill="var(--ym-ink)" stroke="var(--ym-gold)" strokeWidth="3" />
                   <circle cx="148" cy="58" r="7" fill="var(--ym-ink)" stroke="var(--ym-gold)" strokeWidth="3" />
                 </svg>
 
-                {/* Bag Body */}
                 <div
                   style={{
                     background: "linear-gradient(165deg, var(--ym-cta) 0%, var(--ym-ink) 100%)",
@@ -214,7 +340,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     &amp; Crafts
                   </span>
 
-                  {/* Circular Item Count Badge overlapping right edge */}
                   <motion.span
                     initial={{ scale: 0.4 }}
                     animate={{ scale: [0.4, 1.28, 1] }}

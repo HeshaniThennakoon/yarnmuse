@@ -22,7 +22,7 @@ export function ProductDetailClient({
   currency: CurrencyConfig;
   lowStockThreshold: number;
 }) {
-  const { addItem } = useCart();
+  const { addItem, items, liveStockMap } = useCart();
 
   const initialSwatch =
     product.swatches.find(
@@ -56,14 +56,28 @@ export function ProductDetailClient({
     colorVariants[0] ??
     product.variants[0];
 
+  const liveOnHand =
+    activeVariant && typeof liveStockMap[activeVariant.id] === "number"
+      ? liveStockMap[activeVariant.id]
+      : activeVariant?.onHandQty ?? 0;
+
   const stock = activeVariant
     ? deriveStockStatus(
-        activeVariant.onHandQty,
+        liveOnHand,
         activeVariant.reservedQty,
         lowStockThreshold,
         activeVariant.allowPreorder
       )
     : { status: "OUT_OF_STOCK" as const, availableQty: 0, label: "Out of Stock" };
+
+  const inBagQty = activeVariant
+    ? items.find((i) => i.variantId === activeVariant.id)?.qty ?? 0
+    : 0;
+  const maxReachedInBag =
+    Boolean(activeVariant) &&
+    !activeVariant?.allowPreorder &&
+    stock.availableQty > 0 &&
+    inBagQty >= stock.availableQty;
 
   const basePrice = activeVariant?.priceCents ?? 0;
   const salePrice = activeVariant?.salePriceCents ?? basePrice;
@@ -79,8 +93,8 @@ export function ProductDetailClient({
   }
 
   function handleAddToBag() {
-    if (!activeVariant || stock.status === "OUT_OF_STOCK") return;
-    addItem({
+    if (!activeVariant || stock.status === "OUT_OF_STOCK" || maxReachedInBag) return;
+    const added = addItem({
       variantId: activeVariant.id,
       productId: product.id,
       slug: product.slug,
@@ -92,10 +106,14 @@ export function ProductDetailClient({
       qty: 1,
       isFragile: product.isFragile,
       allowGiftWrap: product.allowGiftWrap,
-      customNote: customNote.trim() || undefined
+      customNote: customNote.trim() || undefined,
+      maxStock: stock.availableQty,
+      allowPreorder: activeVariant.allowPreorder
     });
-    setAddedBanner(true);
-    setTimeout(() => setAddedBanner(false), 3000);
+    if (added) {
+      setAddedBanner(true);
+      setTimeout(() => setAddedBanner(false), 3000);
+    }
   }
 
   return (
@@ -306,10 +324,10 @@ export function ProductDetailClient({
           <motion.button
             type="button"
             whileTap={{ scale: 0.97 }}
-            disabled={stock.status === "OUT_OF_STOCK"}
+            disabled={stock.status === "OUT_OF_STOCK" || maxReachedInBag}
             onClick={handleAddToBag}
             style={
-              stock.status === "OUT_OF_STOCK"
+              stock.status === "OUT_OF_STOCK" || maxReachedInBag
                 ? undefined
                 : { backgroundColor: "var(--ym-ink)", color: "var(--ym-bg)" }
             }
@@ -317,6 +335,8 @@ export function ProductDetailClient({
           >
             {stock.status === "OUT_OF_STOCK"
               ? "Out of Stock"
+              : maxReachedInBag
+              ? `Max Available (${stock.availableQty}) in Bag`
               : stock.status === "PREORDER"
               ? `Pre-Order · ${formatLKR(salePrice, currency)}`
               : `Add to Bag · ${formatLKR(salePrice, currency)}`}

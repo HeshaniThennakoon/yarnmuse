@@ -66,7 +66,7 @@ export function HeroRackShowcase({
   currency,
   lowStockThreshold
 }: HeroRackShowcaseProps) {
-  const { addItem } = useCart();
+  const { addItem, items, liveStockMap } = useCart();
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedColorByProduct, setSelectedColorByProduct] = useState<Record<string, string>>({});
   const [selectedSizeByProduct, setSelectedSizeByProduct] = useState<Record<string, string>>({});
@@ -112,14 +112,28 @@ export function HeroRackShowcase({
     colorVariants[0] ??
     activeProduct.variants[0];
 
+  const liveOnHand =
+    activeVariant && typeof liveStockMap[activeVariant.id] === "number"
+      ? liveStockMap[activeVariant.id]
+      : activeVariant?.onHandQty ?? 0;
+
   const stock = activeVariant
     ? deriveStockStatus(
-        activeVariant.onHandQty,
+        liveOnHand,
         activeVariant.reservedQty,
         lowStockThreshold,
         activeVariant.allowPreorder
       )
     : { status: "OUT_OF_STOCK" as const, availableQty: 0, label: "Out of Stock" };
+
+  const inBagQty = activeVariant
+    ? items.find((i) => i.variantId === activeVariant.id)?.qty ?? 0
+    : 0;
+  const maxReachedInBag =
+    Boolean(activeVariant) &&
+    !activeVariant?.allowPreorder &&
+    stock.availableQty > 0 &&
+    inBagQty >= stock.availableQty;
 
   const basePrice = activeVariant?.priceCents ?? 0;
   const salePrice = activeVariant?.salePriceCents ?? basePrice;
@@ -159,7 +173,7 @@ export function HeroRackShowcase({
   }
 
   function handleAddToBag() {
-    if (!activeVariant || stock.status === "OUT_OF_STOCK") return;
+    if (!activeVariant || stock.status === "OUT_OF_STOCK" || maxReachedInBag) return;
     addItem({
       variantId: activeVariant.id,
       productId: activeProduct.id,
@@ -171,7 +185,9 @@ export function HeroRackShowcase({
       unitPriceCents: salePrice,
       qty: 1,
       isFragile: activeProduct.isFragile,
-      allowGiftWrap: activeProduct.allowGiftWrap
+      allowGiftWrap: activeProduct.allowGiftWrap,
+      maxStock: stock.availableQty,
+      allowPreorder: activeVariant.allowPreorder
     });
   }
 
@@ -414,16 +430,20 @@ export function HeroRackShowcase({
                 type="button"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.95 }}
-                disabled={stock.status === "OUT_OF_STOCK"}
+                disabled={stock.status === "OUT_OF_STOCK" || maxReachedInBag}
                 onClick={handleAddToBag}
                 style={
-                  stock.status === "OUT_OF_STOCK"
+                  stock.status === "OUT_OF_STOCK" || maxReachedInBag
                     ? undefined
                     : { backgroundColor: "var(--ym-cta)", color: "var(--ym-bg)" }
                 }
                 className="min-w-[200px] rounded-full px-8 py-3 text-xs sm:text-sm font-semibold shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:bg-white/20 disabled:text-white/60"
               >
-                {stock.status === "OUT_OF_STOCK" ? "Out of Stock" : "Add to bag"}
+                {stock.status === "OUT_OF_STOCK"
+                  ? "Out of Stock"
+                  : maxReachedInBag
+                  ? `Max (${stock.availableQty}) in Bag`
+                  : "Add to bag"}
               </motion.button>
             </div>
           </div>
