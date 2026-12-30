@@ -50,9 +50,9 @@ export async function getSiteShell() {
           }
         : {
             id: "default",
-            brandName: "YARNMUSE & CRAFTS",
-            legalName: "Yarnmuse & Crafts",
-            tagline: "HANDMADE WITH LOVE",
+            brandName: "YARNMUSE",
+            legalName: "Yarnmuse",
+            tagline: "CURATED WITH LOVE",
             phone: "+94-758167490",
             whatsappNumber: "+94758167490",
             email: "yarnmuseandcrafts@gmail.com",
@@ -68,12 +68,12 @@ export async function getSiteShell() {
             logoMaxHeightPx: 42,
             announcementEnabled: true,
             announcementText:
-              "Islandwide Delivery Across Sri Lanka · Cash on Delivery & Bank Transfer · Handmade With Love",
+              "Islandwide Delivery Across Sri Lanka · Cash on Delivery & Bank Transfer · Curated With Love",
             footerCopyright: "All rights reserved.",
             socialLinks: {},
             seoTitleTemplate: "{page} | {brand}",
             seoDescription:
-              "Sri Lankan clothing, crochet, earrings, pendants and curated handmade gift boutique."
+              "Sri Lankan clothing, crochet, earrings, pendants and curated gift boutique."
           },
       theme: themeRow
         ? {
@@ -118,9 +118,9 @@ export async function getSiteShell() {
       dbReady: false as const,
       store: {
         id: "default",
-        brandName: "YARNMUSE & CRAFTS",
-        legalName: "Yarnmuse & Crafts",
-        tagline: "HANDMADE WITH LOVE",
+        brandName: "YARNMUSE",
+        legalName: "Yarnmuse",
+        tagline: "CURATED WITH LOVE",
         phone: "+94-758167490",
         whatsappNumber: "+94758167490",
         email: "yarnmuseandcrafts@gmail.com",
@@ -141,7 +141,7 @@ export async function getSiteShell() {
         socialLinks: {},
         seoTitleTemplate: "{page} | {brand}",
         seoDescription:
-          "Sri Lankan clothing, crochet, earrings, pendants and curated handmade gift boutique."
+          "Sri Lankan clothing, crochet, earrings, pendants and curated gift boutique."
       },
       theme: {
         id: "default",

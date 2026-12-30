@@ -1,8 +1,15 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { ShopSearchForm } from "@/components/storefront/ShopSearchForm";
 import { getCatalogProducts, getCategoriesAndTypes, getSiteShell } from "@/lib/storefront";
 
 export const dynamic = "force-dynamic";
+
+type ShopProductType = {
+  id: string;
+  slug: string;
+  name: string;
+};
 
 export default async function ShopPage({
   searchParams
@@ -31,23 +38,11 @@ export default async function ShopPage({
               {products.length} item{products.length === 1 ? "" : "s"} · Prices in {commerce.currencyCode} ({commerce.currencySymbol})
             </p>
           </div>
-          <form method="GET" action="/shop" className="flex gap-2">
-            {sp.type && <input type="hidden" name="type" value={sp.type} />}
-            <input
-              type="search"
-              name="q"
-              defaultValue={sp.q ?? ""}
-              placeholder="Search shirts, earrings, crochet..."
-              className="w-full sm:w-64 rounded-full border border-[var(--ym-border)] bg-[var(--ym-surface)] px-4 py-2 text-xs focus:outline-none"
-            />
-            <button
-              type="submit"
-              style={{ backgroundColor: "var(--ym-ink)", color: "var(--ym-bg)" }}
-              className="rounded-full px-4 py-2 text-xs font-semibold"
-            >
-              Search
-            </button>
-          </form>
+          <ShopSearchForm
+            initialQuery={sp.q ?? ""}
+            typeSlug={sp.type}
+            categorySlug={sp.category}
+          />
         </div>
 
         {/* Product Type Filter Strip */}
@@ -62,7 +57,7 @@ export default async function ShopPage({
           >
             All Items
           </Link>
-          {productTypes.map((pt) => {
+          {productTypes.map((pt: ShopProductType) => {
             const active = sp.type === pt.slug;
             return (
               <Link

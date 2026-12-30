@@ -22,7 +22,7 @@ function makeProductSvgDataUrl(kind: "shirt" | "tote" | "earrings" | "pendant" |
 }
 
 async function seed() {
-  console.log("Seeding YARNMUSE & CRAFTS Sri Lankan boutique database (Prisma)...");
+  console.log("Seeding YARNMUSE Sri Lankan boutique database (Prisma)...");
 
   // 1. Store Settings (Real uploaded card details!)
   await db.storeSettings.upsert({
@@ -30,9 +30,9 @@ async function seed() {
     update: {},
     create: {
       id: "default",
-      brandName: "YARNMUSE & CRAFTS",
-      legalName: "Yarnmuse & Crafts",
-      tagline: "HANDMADE WITH LOVE",
+      brandName: "YARNMUSE",
+      legalName: "Yarnmuse",
+      tagline: "CURATED WITH LOVE",
       phone: "+94-758167490",
       whatsappNumber: "+94758167490",
       email: "yarnmuseandcrafts@gmail.com",
@@ -49,13 +49,13 @@ async function seed() {
       announcementEnabled: true,
       announcementText:
         "Islandwide Delivery Across Sri Lanka · Cash on Delivery & Bank Transfer · 20% Off Repeat Orders (THANKYOU20)",
-      footerCopyright: "Handmade With Love in Sri Lanka. ",
+      footerCopyright: "Curated With Love in Sri Lanka. ",
       socialLinks: {
         whatsapp: "https://wa.me/94758167490"
       },
       seoTitleTemplate: "{page} | {brand}",
       seoDescription:
-        "Sri Lankan online boutique for clothing, handmade crochet crafts, earrings, pendants, ornaments, and curated gift boxes."
+        "Sri Lankan online boutique for clothing, crochet crafts, earrings, pendants, ornaments, and curated gift boxes."
     }
   });
 
@@ -109,7 +109,7 @@ async function seed() {
         {
           bankName: "Commercial Bank of Ceylon (Update in Admin)",
           branch: "Colombo Branch",
-          accountName: "Yarnmuse & Crafts",
+          accountName: "Yarnmuse",
           accountNumber: "XXXX-XXXX-XXXX",
           instructions: "Please include your Order ID (e.g. YM-2026-XXXX) as the transfer reference and upload your receipt slip below.",
           active: true,
@@ -118,7 +118,7 @@ async function seed() {
         {
           bankName: "Sampath Bank (Update in Admin)",
           branch: "Main Branch",
-          accountName: "Yarnmuse & Crafts",
+          accountName: "Yarnmuse",
           accountNumber: "XXXX-XXXX-XXXX",
           instructions: "Upload a clear photo or PDF screenshot of your bank transfer receipt.",
           active: true,
@@ -169,7 +169,7 @@ async function seed() {
           enabled: true,
           sortOrder: 1,
           config: {
-            eyebrow: "HANDMADE WITH LOVE · SRI LANKA",
+            eyebrow: "CURATED WITH LOVE · SRI LANKA",
             headline: "Clothing, Crochet & Keepsake Gifts",
             subtitle:
               "Breathable Sri Lankan linen, artisan yarn crafts, minimalist earrings & pendants, and curated gift boxes — delivered islandwide with Cash on Delivery & Bank Transfer.",
@@ -189,7 +189,7 @@ async function seed() {
           sortOrder: 4,
           config: {
             heading: "From Us To You — 20% Off Your Next Order",
-            body: "Use code THANKYOU20 after your first delivery, or enter our seasonal handmade giveaway for a chance to win a curated gift box!",
+            body: "Use code THANKYOU20 after your first delivery, or enter our seasonal giveaway for a chance to win a curated gift box!",
             imageUrl: "/seed/brand-thankyou-card.jpg",
             ctaLabel: "Enter Giveaway",
             ctaHref: "/giveaway/handmade-gift-draw"
@@ -204,9 +204,9 @@ async function seed() {
   const sysPages = [
     {
       slug: "about",
-      title: "About Yarnmuse & Crafts",
+      title: "About Yarnmuse",
       contentMarkdown:
-        "Yarnmuse & Crafts brings together breathable everyday clothing, handmade crochet pieces, delicate earrings & pendants, and thoughtful gift items — all lovingly prepared in Sri Lanka.\n\nYou can edit this entire page anytime from Admin → CMS."
+        "Yarnmuse brings together breathable everyday clothing, crochet pieces, delicate earrings & pendants, and thoughtful gift items — all lovingly prepared in Sri Lanka.\n\nYou can edit this entire page anytime from Admin → CMS."
     },
     {
       slug: "delivery",
@@ -255,7 +255,7 @@ async function seed() {
     {
       slug: "crochet",
       name: "Crochet & Yarn Crafts",
-      description: "Handmade crochet bags, tops, hats & yarn crafts with optional made-to-order lead time.",
+      description: "Crochet bags, tops, hats & yarn crafts with optional made-to-order lead time.",
       showSizeChart: false,
       isFragileDefault: false,
       allowGiftOptions: true,
@@ -313,7 +313,7 @@ async function seed() {
   // 10. Categories
   const catDefs = [
     { slug: "clothing", name: "Clothing & Linen", description: "Breathable tropical apparel", typeSlug: "clothing", sortOrder: 1 },
-    { slug: "crochet", name: "Crochet & Crafts", description: "Handmade yarn creations", typeSlug: "crochet", sortOrder: 2 },
+    { slug: "crochet", name: "Crochet & Crafts", description: "Artisan yarn creations", typeSlug: "crochet", sortOrder: 2 },
     { slug: "earrings-pendants", name: "Earrings & Pendants", description: "Delicate ornaments & jewelry", typeSlug: "jewelry", sortOrder: 3 },
     { slug: "gift-boxes", name: "Gift Items & Boxes", description: "Wrapped with a personal note", typeSlug: "gift", sortOrder: 4 }
   ];
@@ -435,11 +435,11 @@ async function seed() {
       }
     }
 
-    // Product 2: Handmade Crochet Tote Bag
+    // Product 2: Crochet Tote Bag
     const tote = await db.product.create({
       data: {
         slug: "handmade-crochet-tote",
-        title: "Handmade Crochet Tote Bag",
+        title: "Artisan Crochet Tote Bag",
         subtitle: "Hand-crocheted cotton yarn everyday carryall",
         description: "Crocheted by hand with love using durable combed cotton yarn. Custom colors available on request.",
         careNotes: "Hand wash gently in cool water. Lay flat to dry.",
@@ -473,7 +473,7 @@ async function seed() {
           productId: tote.id,
           optionValueId: val.id,
           url: makeProductSvgDataUrl("tote", c.hex),
-          altText: `Handmade Crochet Tote - ${c.label}`,
+          altText: `Crochet Tote - ${c.label}`,
           sortOrder: i + 1
         }
       });
@@ -615,7 +615,7 @@ async function seed() {
       data: {
         slug: "handmade-blush-gift-box",
         title: "Curated Blush Gift Box",
-        subtitle: "Handmade crochet accent + jewelry pouch + Thank-You card",
+        subtitle: "Crochet accent + jewelry pouch + Thank-You card",
         description: "Thoughtfully curated gift box wrapped in signature blush ribbon with a personalized handwritten note card.",
         careNotes: "Add your custom card message at checkout — option to hide prices on slip!",
         productTypeId: typeIdBySlug.get("gift")!,
@@ -701,7 +701,7 @@ async function seed() {
   if (existingGiftRulesCount === 0 && giftVariantId) {
     await db.freeGiftRule.create({
       data: {
-        title: "Free Handmade Crochet Gift on orders over Rs. 12,000",
+        title: "Free Crochet Gift on orders over Rs. 12,000",
         minSpendCents: 1200000,
         giftVariantId,
         active: true
@@ -715,9 +715,9 @@ async function seed() {
     update: {},
     create: {
       slug: "handmade-gift-draw",
-      title: "Win a Curated Yarnmuse & Crafts Gift Box",
+      title: "Win a Curated Yarnmuse Gift Box",
       description:
-        "Celebrate handmade craft with us! Enter our Sri Lanka islandwide giveaway to win a curated blush gift box containing a handmade crochet accessory and drop earrings — delivered free (Rs. 0).",
+        "Celebrate craft with us! Enter our Sri Lanka islandwide giveaway to win a curated blush gift box containing a crochet accessory and drop earrings — delivered free (Rs. 0).",
       bannerImageUrl: "/seed/brand-thankyou-card.jpg",
       entryMode: "FORM",
       rulesText:
@@ -774,7 +774,7 @@ async function seed() {
         shippingFeeCents: 35000,
         giftWrapSelected: true,
         giftWrapFeeCents: 35000,
-        giftCardMessage: "Happy Birthday! Handmade with love.",
+        giftCardMessage: "Happy Birthday! Curated with love.",
         hidePriceOnSlip: true,
         hasFragileItems: true,
         totalCents: 710000

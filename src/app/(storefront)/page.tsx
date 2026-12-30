@@ -11,6 +11,19 @@ import {
 
 export const dynamic = "force-dynamic";
 
+type HomeSection = {
+  id: string;
+  type: string;
+  enabled: boolean;
+  config?: Record<string, unknown> | null;
+};
+
+type HomeProductType = {
+  id: string;
+  slug: string;
+  name: string;
+};
+
 export default async function HomePage() {
   const [{ store, commerce, dbReady }, sections, products, { productTypes }] = await Promise.all([
     getSiteShell(),
@@ -19,7 +32,7 @@ export default async function HomePage() {
     getCategoriesAndTypes()
   ]);
 
-  const fallbackSections = [
+  const fallbackSections: HomeSection[] = [
     {
       id: "hero",
       type: "hero",
@@ -43,7 +56,7 @@ export default async function HomePage() {
       enabled: true,
       config: {
         heading: "From Us To You — 20% Off Your Next Order",
-        body: "Use code THANKYOU20 after your first order, or enter our seasonal giveaway for a chance to win a handmade gift box!",
+        body: "Use code THANKYOU20 after your first order, or enter our seasonal giveaway for a chance to win a curated gift box!",
         imageUrl: "/seed/brand-thankyou-card.jpg",
         ctaLabel: "Enter Giveaway",
         ctaHref: "/giveaway/handmade-gift-draw"
@@ -52,8 +65,8 @@ export default async function HomePage() {
     { id: "trust", type: "trust_badges", enabled: true, config: {} }
   ];
 
-  const activeSections = (sections.length > 0 ? sections : fallbackSections).filter(
-    (s) => s.enabled
+  const activeSections: HomeSection[] = (sections.length > 0 ? sections : fallbackSections).filter(
+    (s: HomeSection) => s.enabled
   );
 
   return (
@@ -66,7 +79,7 @@ export default async function HomePage() {
         </div>
       )}
 
-      {activeSections.map((sec) => {
+      {activeSections.map((sec: HomeSection) => {
         const cfg = (sec.config ?? {}) as Record<string, string>;
 
         if (sec.type === "hero") {
@@ -78,7 +91,7 @@ export default async function HomePage() {
                 currency={commerce}
                 lowStockThreshold={commerce.lowStockThreshold}
                 eyebrow={cfg.eyebrow || store.tagline}
-                headline={cfg.headline || "Handmade With Love"}
+                headline={cfg.headline || "Curated With Love"}
                 ctaHref={cfg.ctaHref || "/shop"}
               />
             );
@@ -100,7 +113,7 @@ export default async function HomePage() {
                     {cfg.eyebrow || store.tagline}
                   </span>
                   <h1 className="font-heading text-4xl font-semibold leading-[1.08] tracking-tight text-[var(--ym-ink)] sm:text-5xl lg:text-6xl">
-                    {cfg.headline || "Handmade With Love"}
+                    {cfg.headline || "Curated With Love"}
                   </h1>
                   <p className="max-w-xl text-sm leading-relaxed text-[var(--ym-muted)] sm:text-base">
                     {cfg.subtitle || store.seoDescription}
@@ -157,7 +170,7 @@ export default async function HomePage() {
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {productTypes.map((pt) => (
+                {productTypes.map((pt: HomeProductType) => (
                   <Link
                     key={pt.id}
                     href={`/shop?type=${pt.slug}`}
