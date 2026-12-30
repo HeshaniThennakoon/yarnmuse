@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 import { GiveawayFormClient } from "@/components/storefront/GiveawayFormClient";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +26,7 @@ export default async function GiveawayPage({
   if (!campaign) notFound();
 
   return (
-    <StorefrontShell>
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-8">
         <div className="grid gap-8 md:grid-cols-12 items-start">
           <div className="md:col-span-7 space-y-4">
             <span className="inline-block rounded-full border border-[var(--ym-border)] bg-[var(--ym-wash)] px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--ym-taupe)]">
@@ -65,6 +63,5 @@ export default async function GiveawayPage({
           </div>
         </div>
       </div>
-    </StorefrontShell>
   );
 }

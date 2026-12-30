@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { getCatalogProducts, getCategoriesAndTypes, getSiteShell } from "@/lib/storefront";
 
@@ -22,8 +21,7 @@ export default async function ShopPage({
   ]);
 
   return (
-    <StorefrontShell>
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div className="flex flex-col gap-4 border-b border-[var(--ym-border)] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="font-heading text-4xl font-semibold text-[var(--ym-ink)]">
@@ -99,6 +97,5 @@ export default async function ShopPage({
           </div>
         )}
       </div>
-    </StorefrontShell>
   );
 }

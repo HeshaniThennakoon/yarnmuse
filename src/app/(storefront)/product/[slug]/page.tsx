@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 import { ProductDetailClient } from "@/components/storefront/ProductDetailClient";
 import { getCatalogProducts, getSiteShell } from "@/lib/storefront";
 
@@ -23,13 +22,11 @@ export default async function ProductPage({
   if (!product) notFound();
 
   return (
-    <StorefrontShell>
-      <ProductDetailClient
-        product={product}
-        initialColorLabel={color}
-        currency={commerce}
-        lowStockThreshold={commerce.lowStockThreshold}
-      />
-    </StorefrontShell>
+    <ProductDetailClient
+      product={product}
+      initialColorLabel={color}
+      currency={commerce}
+      lowStockThreshold={commerce.lowStockThreshold}
+    />
   );
 }

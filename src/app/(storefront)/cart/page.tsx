@@ -6,13 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Bell, Trash2 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { formatLKR } from "@/lib/currency";
-import { StoreHeader } from "@/components/storefront/StoreHeader";
 
 type ShellMeta = {
-  brandName: string;
-  lightLogoUrl: string;
-  darkLogoUrl: string;
-  logoMaxHeightPx: number;
   freeShippingThresholdCents: number;
   currencySymbol: string;
   currencyFormatMode: string;
@@ -32,10 +27,6 @@ export default function CartPage() {
   const router = useRouter();
   const { items, updateQty, removeItem, subtotalCents, liveStockMap } = useCart();
   const [meta, setMeta] = useState<ShellMeta>({
-    brandName: "YARNMUSE & CRAFTS",
-    lightLogoUrl: "/seed/brand-logo-card.png",
-    darkLogoUrl: "",
-    logoMaxHeightPx: 40,
     freeShippingThresholdCents: 1500000,
     currencySymbol: "Rs.",
     currencyFormatMode: "symbol",
@@ -126,22 +117,8 @@ export default function CartPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <StoreHeader
-        brandName={meta.brandName}
-        lightLogoUrl={meta.lightLogoUrl}
-        darkLogoUrl={meta.darkLogoUrl}
-        logoMaxHeightPx={meta.logoMaxHeightPx}
-        announcementEnabled={false}
-        announcementText=""
-        showThemeIconToggle={true}
-        menuItems={[
-          { id: "1", location: "header", label: "Shop All", href: "/shop" },
-          { id: "2", location: "header", label: "Track Order", href: "/track" }
-        ]}
-      />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 pb-24 space-y-6">
-        <h1 className="font-heading text-4xl font-semibold text-[var(--ym-ink)]">Your Bag</h1>
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 pb-24 space-y-6">
+      <h1 className="font-heading text-4xl font-semibold text-[var(--ym-ink)]">Your Bag</h1>
 
         {items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--ym-border)] bg-[var(--ym-surface)] p-12 text-center space-y-3">
@@ -337,7 +314,6 @@ export default function CartPage() {
             </div>
           </div>
         )}
-      </main>
     </div>
   );
 }

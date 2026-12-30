@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Check, Gift, MapPin, PackageSearch, ShieldAlert } from "lucide-react";
 import { TRACKING_MILESTONES } from "@/lib/constants";
 import { formatLKR } from "@/lib/currency";
-import { StoreHeader } from "@/components/storefront/StoreHeader";
 
 type TrackResult = {
   order: {
@@ -85,22 +84,8 @@ export default function TrackOrderPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <StoreHeader
-        brandName="YARNMUSE & CRAFTS"
-        lightLogoUrl="/seed/brand-logo-card.png"
-        darkLogoUrl=""
-        logoMaxHeightPx={40}
-        announcementEnabled={false}
-        announcementText=""
-        showThemeIconToggle={true}
-        menuItems={[
-          { id: "1", location: "header", label: "Shop All", href: "/shop" },
-          { id: "2", location: "header", label: "Track Order", href: "/track" }
-        ]}
-      />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 pb-24 space-y-6">
-        <div className="space-y-1">
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 pb-24 space-y-6">
+      <div className="space-y-1">
           <h1 className="font-heading text-4xl font-semibold text-[var(--ym-ink)]">
             Track Your Order
           </h1>
@@ -267,7 +252,6 @@ export default function TrackOrderPage() {
             </div>
           </div>
         )}
-      </main>
     </div>
   );
 }

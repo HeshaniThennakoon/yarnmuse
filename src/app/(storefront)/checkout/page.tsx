@@ -5,13 +5,8 @@ import Link from "next/link";
 import { CheckCircle2, Gift, Upload } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { formatLKR } from "@/lib/currency";
-import { StoreHeader } from "@/components/storefront/StoreHeader";
 
 type Meta = {
-  brandName: string;
-  lightLogoUrl: string;
-  darkLogoUrl: string;
-  logoMaxHeightPx: number;
   currencySymbol: string;
   currencyFormatMode: string;
   showDecimals: boolean;
@@ -115,20 +110,8 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <StoreHeader
-        brandName={meta?.brandName ?? "YARNMUSE & CRAFTS"}
-        lightLogoUrl={meta?.lightLogoUrl ?? "/seed/brand-logo-card.png"}
-        darkLogoUrl={meta?.darkLogoUrl ?? ""}
-        logoMaxHeightPx={meta?.logoMaxHeightPx ?? 40}
-        announcementEnabled={false}
-        announcementText=""
-        showThemeIconToggle={true}
-        menuItems={[{ id: "1", location: "header", label: "Track Order", href: "/track" }]}
-      />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 pb-24">
-        {success ? (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 pb-24">
+      {success ? (
           <div className="rounded-3xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-8 text-center space-y-4 max-w-xl mx-auto">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
             <h1 className="font-heading text-3xl font-semibold text-[var(--ym-ink)]">
@@ -320,7 +303,6 @@ export default function CheckoutPage() {
             </aside>
           </form>
         )}
-      </main>
     </div>
   );
 }

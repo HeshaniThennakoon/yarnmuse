@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Gift, ShieldCheck, Sparkles, Truck } from "lucide-react";
-import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { HeroRackShowcase } from "@/components/storefront/HeroRackShowcase";
 import {
@@ -58,7 +57,7 @@ export default async function HomePage() {
   );
 
   return (
-    <StorefrontShell>
+    <>
       {!dbReady && (
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900">
           Database is not connected yet. Follow the setup steps to start PostgreSQL and run{" "}
@@ -303,6 +302,6 @@ export default async function HomePage() {
 
         return null;
       })}
-    </StorefrontShell>
+    </>
   );
 }
