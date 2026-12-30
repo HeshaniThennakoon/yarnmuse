@@ -49,7 +49,7 @@ async function seed() {
       announcementEnabled: true,
       announcementText:
         "Islandwide Delivery Across Sri Lanka · Cash on Delivery & Bank Transfer · 20% Off Repeat Orders (THANKYOU20)",
-      footerCopyright: "Handmade With Love in Sri Lanka. Managed A-to-Z via Admin Panel.",
+      footerCopyright: "Handmade With Love in Sri Lanka. ",
       socialLinks: {
         whatsapp: "https://wa.me/94758167490"
       },

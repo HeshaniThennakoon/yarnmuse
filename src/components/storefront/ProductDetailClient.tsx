@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, Check, Clock, Gift, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Check, Clock, Gift, ShieldAlert, X } from "lucide-react";
 import type { CatalogProductDTO } from "@/lib/storefront";
 import { formatLKR, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
@@ -112,7 +112,6 @@ export function ProductDetailClient({
     });
     if (added) {
       setAddedBanner(true);
-      setTimeout(() => setAddedBanner(false), 3000);
     }
   }
 
@@ -342,14 +341,65 @@ export function ProductDetailClient({
               : `Add to Bag · ${formatLKR(salePrice, currency)}`}
           </motion.button>
 
-          {addedBanner && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4" /> Added {product.title} to your bag!
-              </span>
-              <Link href="/cart" className="font-bold underline">View Bag →</Link>
-            </div>
-          )}
+          <AnimatePresence>
+            {addedBanner && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                  className="relative w-full max-w-md rounded-2xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-6 shadow-2xl space-y-4"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setAddedBanner(false)}
+                    aria-label="Close"
+                    className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--ym-border)] text-[var(--ym-muted)] hover:bg-[var(--ym-wash)] hover:text-[var(--ym-ink)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+
+                  <div className="flex items-start gap-3 pr-8">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                      <Check className="h-5 w-5" />
+                    </span>
+                    <div className="space-y-1">
+                      <h3 className="font-heading text-xl font-semibold text-[var(--ym-ink)]">
+                        Added to Your Bag
+                      </h3>
+                      <p className="text-xs text-[var(--ym-muted)]">
+                        {product.title}
+                        {activeVariant ? ` · ${activeVariant.title}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <Link
+                      href="/cart"
+                      onClick={() => setAddedBanner(false)}
+                      style={{ backgroundColor: "var(--ym-ink)", color: "var(--ym-bg)" }}
+                      className="flex-1 rounded-full px-5 py-2.5 text-center text-xs font-semibold transition hover:opacity-90"
+                    >
+                      View Bag →
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setAddedBanner(false)}
+                      className="rounded-full border border-[var(--ym-border)] bg-[var(--ym-wash)] px-4 py-2.5 text-xs font-semibold text-[var(--ym-ink)] hover:opacity-85"
+                    >
+                      Continue Shopping
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {product.allowGiftWrap && (
             <div className="flex items-center gap-2 rounded-xl border border-[var(--ym-border)] bg-[var(--ym-wash)]/70 px-3.5 py-2.5 text-xs text-[var(--ym-muted)]">

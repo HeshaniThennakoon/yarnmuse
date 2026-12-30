@@ -17,7 +17,8 @@ export function AutoFitLogo({
   href = "/",
   showWordmarkBesideLogo = true
 }: Props) {
-  const effectiveDark = darkLogoUrl || lightLogoUrl;
+  const effectiveLight = lightLogoUrl || darkLogoUrl || "";
+  const effectiveDark = darkLogoUrl || lightLogoUrl || "";
   const clamped = Math.max(24, Math.min(56, maxHeightPx));
 
   return (
@@ -26,10 +27,10 @@ export function AutoFitLogo({
       className="inline-flex items-center gap-2.5 min-w-0 shrink-0 group"
       aria-label={brandName}
     >
-      {lightLogoUrl ? (
+      {effectiveLight ? (
         <>
           <img
-            src={lightLogoUrl}
+            src={effectiveLight}
             alt={brandName}
             style={{ maxHeight: `${clamped}px` }}
             className="block dark:hidden h-auto w-auto max-w-[140px] sm:max-w-[180px] object-contain rounded-md shrink-0"
