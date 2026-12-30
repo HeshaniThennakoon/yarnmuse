@@ -59,6 +59,7 @@ type ProductRow = {
 
 type VariantRow = {
   id: string;
+  productId: string;
   sku: string;
   productTitle: string;
   productTypeName: string;
@@ -114,6 +115,33 @@ export function CatalogManagerClient({
   const [formState, setFormState] = useState<ProductFormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [variantPage, setVariantPage] = useState(1);
+  const [selectedVariantByProduct, setSelectedVariantByProduct] = useState<Record<string, string>>({});
+
+  const VARIANTS_PAGE_SIZE = 10;
+  const productVariantGroups = (() => {
+    const map = new Map<string, { productId: string; productTitle: string; productTypeName: string; items: VariantRow[] }>();
+    for (const v of variants) {
+      let grp = map.get(v.productId);
+      if (!grp) {
+        grp = {
+          productId: v.productId,
+          productTitle: v.productTitle,
+          productTypeName: v.productTypeName,
+          items: []
+        };
+        map.set(v.productId, grp);
+      }
+      grp.items.push(v);
+    }
+    return Array.from(map.values());
+  })();
+  const totalVariantPages = Math.max(1, Math.ceil(productVariantGroups.length / VARIANTS_PAGE_SIZE));
+  const safeVariantPage = Math.min(variantPage, totalVariantPages);
+  const pagedVariantGroups = productVariantGroups.slice(
+    (safeVariantPage - 1) * VARIANTS_PAGE_SIZE,
+    safeVariantPage * VARIANTS_PAGE_SIZE
+  );
 
   function openCreateForm() {
     const firstType = productTypes[0];
@@ -874,17 +902,21 @@ export function CatalogManagerClient({
         </div>
       </div>
 
-      {/* Variants & Stock Table */}
+      {/* Variants & Stock Table (1 row per product, 10 products per page) */}
       <div className="overflow-hidden rounded-2xl border border-[var(--ym-border)] bg-[var(--ym-surface)]">
-        <div className="flex items-center justify-between border-b border-[var(--ym-border)] px-4 py-3">
-          <h2 className="text-sm font-bold">Variants, Stock &amp; Pricing ({variants.length})</h2>
-          <span className="text-[11px] text-[var(--ym-muted)]">Inline edits save on blur</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ym-border)] px-4 py-3">
+          <h2 className="text-sm font-bold">
+            Variants, Stock &amp; Pricing ({productVariantGroups.length} products · {variants.length} variants)
+          </h2>
+          <span className="text-[11px] text-[var(--ym-muted)]">
+            1 row per product · 10 per page · Inline edits save on blur
+          </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs tabular-nums">
             <thead className="bg-[var(--ym-wash)]/50 text-[var(--ym-muted)] border-b border-[var(--ym-border)]">
               <tr>
-                <th className="px-4 py-3">Product / SKU</th>
+                <th className="px-4 py-3">Product / Variant / SKU</th>
                 <th className="px-3 py-3">Type</th>
                 <th className="px-3 py-3">Base (Rs.)</th>
                 <th className="px-3 py-3">Sale (Rs.)</th>
@@ -893,19 +925,38 @@ export function CatalogManagerClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--ym-border)]">
-              {variants.map((v) => {
+              {pagedVariantGroups.map((grp) => {
+                const selectedId = selectedVariantByProduct[grp.productId];
+                const v = grp.items.find((item) => item.id === selectedId) ?? grp.items[0];
                 const st = deriveStockStatus(v.onHandQty, v.reservedQty, lowStockThreshold, v.allowPreorder);
+                const totalStock = grp.items.reduce((sum, item) => sum + item.onHandQty, 0);
                 return (
-                  <tr key={v.id}>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold">
-                        {v.productTitle} — {v.title}
-                      </div>
+                  <tr key={grp.productId}>
+                    <td className="px-4 py-3 space-y-1">
+                      <div className="font-semibold">{grp.productTitle}</div>
+                      {grp.items.length > 1 ? (
+                        <select
+                          value={v.id}
+                          onChange={(e) =>
+                            setSelectedVariantByProduct((prev) => ({ ...prev, [grp.productId]: e.target.value }))
+                          }
+                          className="rounded-lg border border-[var(--ym-border)] bg-[var(--ym-bg)] px-2 py-1 text-[11px]"
+                        >
+                          {grp.items.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.title} ({item.onHandQty} in stock)
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div className="text-[11px] text-[var(--ym-muted)]">{v.title}</div>
+                      )}
                       <div className="font-mono text-[10px] text-[var(--ym-muted)]">{v.sku}</div>
                     </td>
-                    <td className="px-3 py-3 text-[var(--ym-muted)]">{v.productTypeName}</td>
+                    <td className="px-3 py-3 text-[var(--ym-muted)]">{grp.productTypeName}</td>
                     <td className="px-3 py-3">
                       <input
+                        key={`${v.id}-price-${v.priceCents}`}
                         type="number"
                         defaultValue={Math.round(v.priceCents / 100)}
                         onBlur={(e) => updateVariant(v.id, { priceCents: rupeesToCents(e.target.value) })}
@@ -915,6 +966,7 @@ export function CatalogManagerClient({
                     </td>
                     <td className="px-3 py-3">
                       <input
+                        key={`${v.id}-sale-${v.salePriceCents ?? "none"}`}
                         type="number"
                         defaultValue={v.salePriceCents ? Math.round(v.salePriceCents / 100) : ""}
                         placeholder="—"
@@ -927,13 +979,19 @@ export function CatalogManagerClient({
                       />
                     </td>
                     <td className="px-3 py-3">
-                      <input
-                        type="number"
-                        min={0}
-                        defaultValue={v.onHandQty}
-                        onBlur={(e) => updateVariant(v.id, { onHandQty: Math.max(0, Number(e.target.value)) })}
-                        className="w-16 rounded-lg border border-[var(--ym-border)] bg-[var(--ym-bg)] px-2 py-1"
-                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          key={`${v.id}-qty-${v.onHandQty}`}
+                          type="number"
+                          min={0}
+                          defaultValue={v.onHandQty}
+                          onBlur={(e) => updateVariant(v.id, { onHandQty: Math.max(0, Number(e.target.value)) })}
+                          className="w-16 rounded-lg border border-[var(--ym-border)] bg-[var(--ym-bg)] px-2 py-1"
+                        />
+                        {grp.items.length > 1 && (
+                          <span className="text-[10px] text-[var(--ym-muted)]">Total: {totalStock}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <span className="rounded-full border border-[var(--ym-border)] bg-[var(--ym-wash)] px-2.5 py-0.5 font-semibold">
@@ -946,6 +1004,36 @@ export function CatalogManagerClient({
             </tbody>
           </table>
         </div>
+        {productVariantGroups.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ym-border)] px-4 py-3 text-xs">
+            <span className="text-[var(--ym-muted)]">
+              Showing {(safeVariantPage - 1) * VARIANTS_PAGE_SIZE + 1}–
+              {Math.min(safeVariantPage * VARIANTS_PAGE_SIZE, productVariantGroups.length)} of{" "}
+              {productVariantGroups.length} products
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safeVariantPage <= 1}
+                onClick={() => setVariantPage((p) => Math.max(1, p - 1))}
+                className="rounded-full border border-[var(--ym-border)] px-3 py-1 font-semibold hover:bg-[var(--ym-wash)] disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <span className="font-medium tabular-nums">
+                Page {safeVariantPage} of {totalVariantPages}
+              </span>
+              <button
+                type="button"
+                disabled={safeVariantPage >= totalVariantPages}
+                onClick={() => setVariantPage((p) => Math.min(totalVariantPages, p + 1))}
+                className="rounded-full border border-[var(--ym-border)] px-3 py-1 font-semibold hover:bg-[var(--ym-wash)] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
         </>
       )}

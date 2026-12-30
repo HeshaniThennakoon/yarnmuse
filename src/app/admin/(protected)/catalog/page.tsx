@@ -120,6 +120,7 @@ export default async function AdminCatalogPage() {
 
   const varRows = varRowsRaw.map((v) => ({
     id: v.id,
+    productId: v.productId,
     sku: v.sku,
     productTitle: v.product.title,
     productTypeName: v.product.productType.name,

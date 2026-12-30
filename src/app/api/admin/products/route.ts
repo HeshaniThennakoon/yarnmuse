@@ -286,9 +286,21 @@ export async function PATCH(request: Request) {
                 data: {
                   title: variantTitle,
                   priceCents: sw.priceCents,
-                  salePriceCents: sw.salePriceCents ?? null
+                  salePriceCents: sw.salePriceCents ?? null,
+                  onHandQty: sw.stock
                 }
               });
+              if (sw.stock !== match.onHandQty) {
+                await tx.stockMovement.create({
+                  data: {
+                    variantId: match.id,
+                    deltaQty: sw.stock - match.onHandQty,
+                    reason: "MANUAL_ADJUST",
+                    note: `Updated via product edit by ${staff.email}`,
+                    actorId: staff.id
+                  }
+                });
+              }
             } else {
               await tx.productVariant.create({
                 data: {
