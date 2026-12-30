@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import type { CatalogProductDTO } from "@/lib/storefront";
@@ -17,11 +17,11 @@ type HeroRackShowcaseProps = {
   ctaHref: string;
 };
 
-function HangerHook({ compact = false }: { compact?: boolean }) {
+function HangerHook() {
   return (
     <svg
       viewBox="0 0 120 44"
-      className={`mx-auto shrink-0 drop-shadow-md ${compact ? "h-7 w-20" : "h-10 w-28"}`}
+      className="mx-auto h-10 w-28 shrink-0 drop-shadow-md"
       aria-hidden="true"
     >
       <path
@@ -43,6 +43,23 @@ function HangerHook({ compact = false }: { compact?: boolean }) {
   );
 }
 
+// Slot positions along the horizontal brass rail (centered active item)
+function getSlotTransform(offset: number) {
+  if (offset <= -2) {
+    return { xPercent: -195, scale: 0.52, opacity: 0, zIndex: 5 };
+  }
+  if (offset === -1) {
+    return { xPercent: -105, scale: 0.68, opacity: 0.75, zIndex: 20 };
+  }
+  if (offset === 0) {
+    return { xPercent: 0, scale: 1, opacity: 1, zIndex: 30 };
+  }
+  if (offset === 1) {
+    return { xPercent: 105, scale: 0.68, opacity: 0.75, zIndex: 20 };
+  }
+  return { xPercent: 195, scale: 0.52, opacity: 0, zIndex: 5 };
+}
+
 export function HeroRackShowcase({
   products,
   currency,
@@ -52,6 +69,7 @@ export function HeroRackShowcase({
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedColorByProduct, setSelectedColorByProduct] = useState<Record<string, string>>({});
   const [selectedSizeByProduct, setSelectedSizeByProduct] = useState<Record<string, string>>({});
+  const wheelLockRef = useRef<number>(0);
 
   // Subtle 3D mouse parallax
   const mouseX = useMotionValue(0);
@@ -60,14 +78,13 @@ export function HeroRackShowcase({
   const smoothY = useSpring(mouseY, { stiffness: 120, damping: 20 });
   const bgTextX = useTransform(smoothX, [-0.5, 0.5], [22, -22]);
   const bgTextY = useTransform(smoothY, [-0.5, 0.5], [12, -12]);
-  const itemRotateY = useTransform(smoothX, [-0.5, 0.5], [-7, 7]);
+  const itemRotateY = useTransform(smoothX, [-0.5, 0.5], [-6, 6]);
 
   if (products.length === 0) return null;
 
   const total = products.length;
-  const activeProduct = products[activeIndex % total];
-  const nextProduct1 = total > 1 ? products[(activeIndex + 1) % total] : null;
-  const nextProduct2 = total > 2 ? products[(activeIndex + 2) % total] : null;
+  const wrappedActive = ((activeIndex % total) + total) % total;
+  const activeProduct = products[wrappedActive];
 
   const activeColorId =
     selectedColorByProduct[activeProduct.id] ?? activeProduct.swatches[0]?.id ?? "";
@@ -122,11 +139,22 @@ export function HeroRackShowcase({
   }
 
   function handlePrev() {
-    setActiveIndex((i) => (i - 1 + total) % total);
+    setActiveIndex((i) => i - 1);
   }
 
   function handleNext() {
-    setActiveIndex((i) => (i + 1) % total);
+    setActiveIndex((i) => i + 1);
+  }
+
+  function handleWheel(e: React.WheelEvent<HTMLElement>) {
+    if (total <= 1) return;
+    if (Math.abs(e.deltaX) > 16 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      const now = Date.now();
+      if (now - wheelLockRef.current < 340) return;
+      wheelLockRef.current = now;
+      if (e.deltaX > 0) handleNext();
+      else handlePrev();
+    }
   }
 
   function handleAddToBag() {
@@ -152,9 +180,13 @@ export function HeroRackShowcase({
     return sw?.imageUrl || p.media[0]?.url || "/seed/brand-logo-card.png";
   }
 
+  // Render continuous virtual rack slots centered around activeIndex
+  const slotOffsets = total === 1 ? [0] : [-2, -1, 0, 1, 2];
+
   return (
     <section
       onMouseMove={handleMouseMove}
+      onWheel={handleWheel}
       style={{
         background:
           "linear-gradient(125deg, var(--ym-ink) 0%, #3A302B 48%, var(--ym-cta) 100%)",
@@ -162,7 +194,7 @@ export function HeroRackShowcase({
       }}
       className="relative min-h-[78vh] flex flex-col justify-between overflow-hidden border-b border-[var(--ym-border)] text-[var(--ym-bg)]"
     >
-      {/* Subtle Botanical Depth Silhouette (Left & Center) */}
+      {/* Subtle Botanical Depth Silhouette */}
       <svg
         viewBox="0 0 600 600"
         aria-hidden="true"
@@ -200,10 +232,10 @@ export function HeroRackShowcase({
         <AnimatePresence mode="wait">
           <motion.span
             key={watermarkWord}
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 0.12, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 1.04 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 0.12, x: 0 }}
+            exit={{ opacity: 0, x: -30 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
             style={{ color: "var(--ym-blush)" }}
             className="font-heading text-[24vw] sm:text-[17vw] font-bold tracking-widest leading-none whitespace-nowrap"
           >
@@ -212,77 +244,87 @@ export function HeroRackShowcase({
         </AnimatePresence>
       </motion.div>
 
-      {/* Unboxed 3D Hanging Rack Stage */}
-      <div className="relative z-20 mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
-        <div className="grid grid-cols-1 items-start md:grid-cols-12">
-          {/* Active Large Hanging Item (Left-Center, No Box) */}
-          <div className="md:col-span-6 flex justify-center md:justify-center -mt-1">
-            <AnimatePresence mode="wait">
+      {/* Continuous Sliding Rack Track (Both Hanger & Cloth Move Together Along the Rail) */}
+      <motion.div
+        drag={total > 1 ? "x" : false}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.2}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -45 || info.velocity.x < -280) handleNext();
+          else if (info.offset.x > 45 || info.velocity.x > 280) handlePrev();
+        }}
+        className="relative z-20 mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 cursor-grab active:cursor-grabbing"
+      >
+        <div className="relative h-[300px] sm:h-[360px] lg:h-[420px] w-full">
+          {slotOffsets.map((offset) => {
+            const virtualIdx = activeIndex + offset;
+            const prodIdx = ((virtualIdx % total) + total) % total;
+            const p = products[prodIdx];
+            const isCenter = offset === 0;
+            const thumb = getThumbFor(p);
+            const t = getSlotTransform(offset);
+            const swLabel =
+              p.swatches.find((s) => s.id === (selectedColorByProduct[p.id] ?? p.swatches[0]?.id))?.label ?? "";
+
+            return (
               <motion.div
-                key={`${activeProduct.id}-${activeColorId}`}
-                style={{ rotateY: itemRotateY, transformOrigin: "top center" }}
-                initial={{ opacity: 0, y: -6, rotate: -3.5, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, rotate: 3.5, scale: 0.95 }}
-                transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                className="flex flex-col items-center"
+                key={virtualIdx}
+                initial={false}
+                animate={{
+                  x: `${t.xPercent}%`,
+                  scale: t.scale,
+                  opacity: t.opacity
+                }}
+                transition={{
+                  type: "spring",
+                  stiffness: 170,
+                  damping: 24,
+                  mass: 0.9
+                }}
+                style={{
+                  zIndex: t.zIndex,
+                  transformOrigin: "top center",
+                  rotateY: isCenter ? itemRotateY : 0
+                }}
+                className="absolute left-1/2 -translate-x-1/2 -top-1 flex flex-col items-center"
               >
                 <HangerHook />
-                <Link
-                  href={`/product/${activeProduct.slug}${activeSwatch ? `?color=${encodeURIComponent(activeSwatch.label)}` : ""}`}
-                  className="group -mt-2 block"
-                >
-                  <img
-                    src={activeImage}
-                    alt={activeSwatch ? `${activeProduct.title} — ${activeSwatch.label}` : activeProduct.title}
-                    style={{ filter: "drop-shadow(0 28px 36px rgba(0,0,0,0.45))" }}
-                    className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                </Link>
+                {isCenter ? (
+                  <Link
+                    href={`/product/${p.slug}${swLabel ? `?color=${encodeURIComponent(swLabel)}` : ""}`}
+                    className="group -mt-2 block"
+                  >
+                    <motion.img
+                      key={thumb}
+                      src={thumb}
+                      alt={p.title}
+                      initial={{ opacity: 0.7, rotate: -2 }}
+                      animate={{ opacity: 1, rotate: 0 }}
+                      transition={{ duration: 0.28 }}
+                      style={{ filter: "drop-shadow(0 28px 36px rgba(0,0,0,0.45))" }}
+                      className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex(virtualIdx)}
+                    className="-mt-2 hidden md:block cursor-pointer"
+                    aria-label={`Select ${p.title}`}
+                  >
+                    <img
+                      src={thumb}
+                      alt={p.title}
+                      style={{ filter: "drop-shadow(0 18px 24px rgba(0,0,0,0.35))" }}
+                      className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 object-contain"
+                    />
+                  </button>
+                )}
               </motion.div>
-            </AnimatePresence>
-          </div>
-
-          {/* Secondary Hanging Items Along the Rail (Right, Unboxed) */}
-          <div className="hidden md:flex md:col-span-6 items-start justify-around -mt-1">
-            {nextProduct1 && (
-              <motion.button
-                type="button"
-                onClick={handleNext}
-                whileHover={{ scale: 1.04, y: 2 }}
-                className="flex flex-col items-center opacity-85 transition cursor-pointer"
-                aria-label={`Select ${nextProduct1.title}`}
-              >
-                <HangerHook compact />
-                <img
-                  src={getThumbFor(nextProduct1)}
-                  alt={nextProduct1.title}
-                  style={{ filter: "drop-shadow(0 20px 24px rgba(0,0,0,0.35))" }}
-                  className="-mt-2 h-52 w-48 lg:h-64 lg:w-56 object-contain"
-                />
-              </motion.button>
-            )}
-
-            {nextProduct2 && (
-              <motion.button
-                type="button"
-                onClick={() => setActiveIndex((activeIndex + 2) % total)}
-                whileHover={{ scale: 1.04, y: 2 }}
-                className="hidden lg:flex flex-col items-center opacity-70 transition cursor-pointer"
-                aria-label={`Select ${nextProduct2.title}`}
-              >
-                <HangerHook compact />
-                <img
-                  src={getThumbFor(nextProduct2)}
-                  alt={nextProduct2.title}
-                  style={{ filter: "drop-shadow(0 16px 20px rgba(0,0,0,0.3))" }}
-                  className="-mt-2 h-44 w-40 object-contain"
-                />
-              </motion.button>
-            )}
-          </div>
+            );
+          })}
         </div>
-      </div>
+      </motion.div>
 
       {/* Bottom HUD Overlay: Left (Title, Price, Sizes, Add to Bag) & Right (Swatches, Prev/Next) */}
       <div className="relative z-30 mx-auto w-full max-w-7xl px-4 pb-8 pt-2 sm:px-6 lg:pb-10">
