@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import type { ThemePalette } from "@/db";
 
@@ -28,6 +29,7 @@ export function BrandThemeEditor({
   initialLight,
   initialDark
 }: Props) {
+  const router = useRouter();
   const [store, setStore] = useState(initialStore);
   const [showToggle, setShowToggle] = useState(initialShowToggle);
   const [light, setLight] = useState<ThemePalette>(initialLight);
@@ -64,7 +66,12 @@ export function BrandThemeEditor({
         })
       });
       const data = await res.json();
-      setMsg(res.ok ? "Published live! Refresh the storefront to verify." : data.error || "Save failed.");
+      if (res.ok) {
+        router.refresh();
+        setMsg("Published live! Refresh the storefront to verify.");
+      } else {
+        setMsg(data.error || "Save failed.");
+      }
     } finally {
       setSaving(false);
     }

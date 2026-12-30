@@ -12,7 +12,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ store, commerce, dbReady }, sections, products, { categories }] = await Promise.all([
+  const [{ store, commerce, dbReady }, sections, products, { productTypes }] = await Promise.all([
     getSiteShell(),
     getHomeSections(),
     getCatalogProducts({ featuredOnly: true }),
@@ -140,16 +140,16 @@ export default async function HomePage() {
           );
         }
 
-        if (sec.type === "categories" && categories.length > 0) {
+        if (sec.type === "categories" && productTypes.length > 0) {
           return (
             <section key={sec.id} className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
               <div className="mb-6 flex items-end justify-between gap-4">
                 <div>
                   <h2 className="font-heading text-3xl font-semibold text-[var(--ym-ink)]">
-                    Shop by Category
+                    Curated Worlds of Craft
                   </h2>
                   <p className="text-xs text-[var(--ym-muted)] sm:text-sm">
-                    Clothing, crochet crafts, delicate jewelry &amp; keepsake gifts — all in one cart.
+                    From breathable linen &amp; cozy crochet to keepsake jewelry &amp; thoughtful gifts — all in one cart.
                   </p>
                 </div>
                 <Link href="/shop" className="text-xs font-semibold text-[var(--ym-cta)] hover:underline whitespace-nowrap">
@@ -157,18 +157,17 @@ export default async function HomePage() {
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {categories.map((cat) => (
+                {productTypes.map((pt) => (
                   <Link
-                    key={cat.id}
-                    href={`/shop?category=${cat.slug}`}
+                    key={pt.id}
+                    href={`/shop?type=${pt.slug}`}
                     className="group rounded-2xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-5 transition hover:bg-[var(--ym-wash)]"
                   >
                     <div className="font-heading text-xl font-semibold text-[var(--ym-ink)] group-hover:translate-x-0.5 transition">
-                      {cat.name}
+                      {pt.name}
                     </div>
-                    <p className="mt-1 text-xs text-[var(--ym-muted)]">{cat.description}</p>
                     <span className="mt-3 inline-block text-xs font-semibold text-[var(--ym-taupe)]">
-                      Explore →
+                      Explore collection →
                     </span>
                   </Link>
                 ))}

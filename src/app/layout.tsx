@@ -4,6 +4,8 @@ import { renderInlinePaletteCss } from "@/lib/constants";
 import { getSiteShell } from "@/lib/storefront";
 import { CartProvider } from "@/components/storefront/CartProvider";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const { store } = await getSiteShell();
   return {

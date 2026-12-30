@@ -73,7 +73,7 @@ export function StoreHeader({
         </div>
       )}
 
-      <header className="sticky top-0 z-40 border-b border-[var(--ym-border)] bg-[var(--ym-surface)]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--ym-border)] bg-[var(--ym-blush)]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -313,7 +313,7 @@ export function StoreHeader({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="no-print fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--ym-border)] bg-[var(--ym-surface)]/95 py-2 backdrop-blur-md lg:hidden"
+        className="no-print fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--ym-border)] bg-[var(--ym-blush)] py-2 lg:hidden"
       >
         <Link href="/" className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-[var(--ym-ink)]">
           <Home className="h-4 w-4" />

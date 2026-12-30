@@ -24,7 +24,7 @@ export function StoreFooter({
   const waDigits = phone.replace(/\D/g, "");
 
   return (
-    <footer className="no-print border-t border-[var(--ym-border)] bg-[var(--ym-surface)] pb-20 lg:pb-0">
+    <footer className="no-print border-t border-[var(--ym-border)] bg-[var(--ym-blush)] pb-20 lg:pb-0">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
         <div className="space-y-2.5">
           <div className="font-heading text-2xl font-semibold tracking-wider text-[var(--ym-ink)]">
@@ -60,7 +60,6 @@ export function StoreFooter({
                 </Link>
               </li>
             ))}
-            <li><Link href="/admin" className="hover:text-[var(--ym-ink)]">Owner Admin Panel</Link></li>
           </ul>
         </div>
 
