@@ -293,6 +293,8 @@ model ProductMedia {
   productId     String              @map("product_id") @db.Uuid
   optionValueId String?             @map("option_value_id") @db.Uuid
   url           String
+  mediaType     String              @default("image") @map("media_type")
+  model3dUrl    String              @default("") @map("model_3d_url")
   altText       String              @default("") @map("alt_text")
   sortOrder     Int                 @default(0) @map("sort_order")
   product       Product             @relation(fields: [productId], references: [id], onDelete: Cascade)

@@ -10,6 +10,8 @@ const SwatchInputSchema = z.object({
   label: z.string().min(1),
   hexColor: z.string().min(4),
   imageUrl: z.string().optional().default(""),
+  mediaType: z.enum(["image", "video", "model3d"]).optional().default("image"),
+  model3dUrl: z.string().optional().default(""),
   priceCents: z.number().int().min(0),
   salePriceCents: z.number().int().min(0).nullable().optional(),
   stock: z.number().int().min(0).default(10)
@@ -80,12 +82,19 @@ export async function POST(request: Request) {
         data: { optionId: opt.id, label: sw.label, hexColor: sw.hexColor, sortOrder: i + 1 }
       });
 
-      if (sw.imageUrl) {
+      if (sw.imageUrl || sw.model3dUrl) {
+        const resolvedType = sw.model3dUrl
+          ? sw.mediaType === "video"
+            ? "video"
+            : "model3d"
+          : "image";
         await db.productMedia.create({
           data: {
             productId: created.id,
             optionValueId: val.id,
-            url: sw.imageUrl,
+            url: sw.imageUrl || sw.model3dUrl,
+            mediaType: resolvedType,
+            model3dUrl: sw.model3dUrl || "",
             altText: `${body.title} - ${sw.label}`,
             sortOrder: i + 1
           }
@@ -226,20 +235,34 @@ export async function PATCH(request: Request) {
 
           keptValueIds.add(valId);
 
-          // Sync swatch image
+          // Sync swatch image / 3D media
           const existingMedia = existing.media.find((m) => m.optionValueId === valId);
-          if (sw.imageUrl) {
+          if (sw.imageUrl || sw.model3dUrl) {
+            const resolvedType = sw.model3dUrl
+              ? sw.mediaType === "video"
+                ? "video"
+                : "model3d"
+              : "image";
+            const mediaUrl = sw.imageUrl || sw.model3dUrl;
             if (existingMedia) {
               await tx.productMedia.update({
                 where: { id: existingMedia.id },
-                data: { url: sw.imageUrl, altText: `${body.title} - ${sw.label}`, sortOrder: i + 1 }
+                data: {
+                  url: mediaUrl,
+                  mediaType: resolvedType,
+                  model3dUrl: sw.model3dUrl || "",
+                  altText: `${body.title} - ${sw.label}`,
+                  sortOrder: i + 1
+                }
               });
             } else {
               await tx.productMedia.create({
                 data: {
                   productId: prod.id,
                   optionValueId: valId,
-                  url: sw.imageUrl,
+                  url: mediaUrl,
+                  mediaType: resolvedType,
+                  model3dUrl: sw.model3dUrl || "",
                   altText: `${body.title} - ${sw.label}`,
                   sortOrder: i + 1
                 }

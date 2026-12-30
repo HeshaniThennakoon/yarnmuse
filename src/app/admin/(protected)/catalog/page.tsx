@@ -82,6 +82,8 @@ export default async function AdminCatalogPage() {
         label: val.label,
         hexColor: val.hexColor || "#93857A",
         imageUrl: media?.url ?? "",
+        mediaType: media?.mediaType ?? "image",
+        model3dUrl: media?.model3dUrl ?? "",
         priceCents: firstVar?.priceCents ?? 450000,
         salePriceCents: firstVar?.salePriceCents ?? null,
         stock: firstVar?.onHandQty ?? 10

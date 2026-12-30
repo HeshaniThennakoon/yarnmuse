@@ -7,6 +7,7 @@ import type { CatalogProductDTO } from "@/lib/storefront";
 import { formatLKR, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
 import { useCart } from "./CartProvider";
+import { ProductVisual3D } from "./ProductVisual3D";
 
 type HeroRackShowcaseProps = {
   products: CatalogProductDTO[];
@@ -174,10 +175,15 @@ export function HeroRackShowcase({
     });
   }
 
-  function getThumbFor(p: CatalogProductDTO) {
+  function getVisualFor(p: CatalogProductDTO) {
     const cId = selectedColorByProduct[p.id] ?? p.swatches[0]?.id;
     const sw = p.swatches.find((s) => s.id === cId);
-    return sw?.imageUrl || p.media[0]?.url || "/seed/brand-logo-card.png";
+    const fallbackMedia = p.media[0];
+    return {
+      imageUrl: sw?.imageUrl || fallbackMedia?.url || "/seed/brand-logo-card.png",
+      mediaType: sw?.mediaType ?? fallbackMedia?.mediaType ?? "image",
+      model3dUrl: sw?.model3dUrl ?? fallbackMedia?.model3dUrl ?? ""
+    };
   }
 
   // Render continuous virtual rack slots centered around activeIndex
@@ -261,7 +267,7 @@ export function HeroRackShowcase({
             const prodIdx = ((virtualIdx % total) + total) % total;
             const p = products[prodIdx];
             const isCenter = offset === 0;
-            const thumb = getThumbFor(p);
+            const visual = getVisualFor(p);
             const t = getSlotTransform(offset);
             const swLabel =
               p.swatches.find((s) => s.id === (selectedColorByProduct[p.id] ?? p.swatches[0]?.id))?.label ?? "";
@@ -290,21 +296,23 @@ export function HeroRackShowcase({
               >
                 <HangerHook />
                 {isCenter ? (
-                  <Link
-                    href={`/product/${p.slug}${swLabel ? `?color=${encodeURIComponent(swLabel)}` : ""}`}
-                    className="group -mt-2 block"
-                  >
-                    <motion.img
-                      key={thumb}
-                      src={thumb}
+                  <div className="group -mt-2 relative h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96">
+                    <ProductVisual3D
+                      imageUrl={visual.imageUrl}
+                      mediaType={visual.mediaType === "video" ? "image" : visual.mediaType}
+                      model3dUrl={visual.mediaType === "video" ? "" : visual.model3dUrl}
                       alt={p.title}
-                      initial={{ opacity: 0.7, rotate: -2 }}
-                      animate={{ opacity: 1, rotate: 0 }}
-                      transition={{ duration: 0.28 }}
                       style={{ filter: "drop-shadow(0 28px 36px rgba(0,0,0,0.45))" }}
-                      className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                     />
-                  </Link>
+                    <Link
+                      href={`/product/${p.slug}${swLabel ? `?color=${encodeURIComponent(swLabel)}` : ""}`}
+                      aria-label={`View ${p.title}`}
+                      className="absolute bottom-2 right-2 rounded-full border border-[var(--ym-blush)]/40 bg-black/35 px-3 py-1 text-[10px] font-semibold text-[var(--ym-bg)] opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
+                    >
+                      View →
+                    </Link>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -313,7 +321,7 @@ export function HeroRackShowcase({
                     aria-label={`Select ${p.title}`}
                   >
                     <img
-                      src={thumb}
+                      src={visual.imageUrl}
                       alt={p.title}
                       style={{ filter: "drop-shadow(0 18px 24px rgba(0,0,0,0.35))" }}
                       className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 object-contain"

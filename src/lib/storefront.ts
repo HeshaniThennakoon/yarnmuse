@@ -207,11 +207,15 @@ export type CatalogProductDTO = {
     label: string;
     hexColor: string;
     imageUrl: string;
+    mediaType: string;
+    model3dUrl: string;
   }>;
   media: Array<{
     id: string;
     optionValueId: string | null;
     url: string;
+    mediaType: string;
+    model3dUrl: string;
     altText: string;
   }>;
   variants: Array<{
@@ -290,15 +294,17 @@ export async function getCatalogProducts(opts?: {
 
       const swatchOpt = p.options.find((o) => o.kind === "swatch");
       const swatches = swatchOpt
-        ? swatchOpt.values.map((v) => ({
-            id: v.id,
-            label: v.label,
-            hexColor: v.hexColor || "#93857A",
-            imageUrl:
-              p.media.find((m) => m.optionValueId === v.id)?.url ??
-              p.media[0]?.url ??
-              ""
-          }))
+        ? swatchOpt.values.map((v) => {
+            const matchedMedia = p.media.find((m) => m.optionValueId === v.id) ?? p.media[0];
+            return {
+              id: v.id,
+              label: v.label,
+              hexColor: v.hexColor || "#93857A",
+              imageUrl: matchedMedia?.url ?? "",
+              mediaType: matchedMedia?.mediaType ?? "image",
+              model3dUrl: matchedMedia?.model3dUrl ?? ""
+            };
+          })
         : [];
 
       const rawChart = p.sizeChart;
@@ -345,6 +351,8 @@ export async function getCatalogProducts(opts?: {
           id: m.id,
           optionValueId: m.optionValueId,
           url: m.url,
+          mediaType: m.mediaType,
+          model3dUrl: m.model3dUrl,
           altText: m.altText
         })),
         variants: p.variants.map((v) => ({

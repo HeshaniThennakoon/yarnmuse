@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const folder = String(formData.get("folder") ?? "general");
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: "No image file provided." }, { status: 400 });
+      return NextResponse.json({ error: "No file provided." }, { status: 400 });
     }
 
     const saved = await saveUploadedImage(file, folder);
@@ -29,7 +29,10 @@ export async function POST(request: Request) {
       }
     });
 
-    return NextResponse.json(asset);
+    return NextResponse.json({
+      ...asset,
+      mediaKind: saved.mediaKind
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Upload failed.";
     return NextResponse.json({ error: msg }, { status: 400 });

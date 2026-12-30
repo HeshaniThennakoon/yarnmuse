@@ -17,6 +17,8 @@ type SwatchDraft = {
   label: string;
   hexColor: string;
   imageUrl: string;
+  mediaType: "image" | "video" | "model3d";
+  model3dUrl: string;
   priceRs: string;
   saleRs: string;
   stock: string;
@@ -47,6 +49,8 @@ type ProductRow = {
     label: string;
     hexColor: string;
     imageUrl: string;
+    mediaType: string;
+    model3dUrl: string;
     priceCents: number;
     salePriceCents: number | null;
     stock: number;
@@ -132,6 +136,8 @@ export function CatalogManagerClient({
           label: "Blush Beige",
           hexColor: "#E9D2C2",
           imageUrl: "",
+          mediaType: "image",
+          model3dUrl: "",
           priceRs: "4500",
           saleRs: "",
           stock: "10"
@@ -163,6 +169,11 @@ export function CatalogManagerClient({
               label: sw.label,
               hexColor: sw.hexColor,
               imageUrl: sw.imageUrl,
+              mediaType: (sw.mediaType === "video" || sw.mediaType === "model3d" ? sw.mediaType : "image") as
+                | "image"
+                | "video"
+                | "model3d",
+              model3dUrl: sw.model3dUrl ?? "",
               priceRs: String(Math.round(sw.priceCents / 100)),
               saleRs: sw.salePriceCents ? String(Math.round(sw.salePriceCents / 100)) : "",
               stock: String(sw.stock)
@@ -172,6 +183,8 @@ export function CatalogManagerClient({
                 label: "Default",
                 hexColor: "#E9D2C2",
                 imageUrl: p.imageUrl,
+                mediaType: "image",
+                model3dUrl: "",
                 priceRs: "4500",
                 saleRs: "",
                 stock: "10"
@@ -205,6 +218,8 @@ export function CatalogManagerClient({
             label: "",
             hexColor: "#93857A",
             imageUrl: "",
+            mediaType: "image",
+            model3dUrl: "",
             priceRs: last?.priceRs ?? "4500",
             saleRs: last?.saleRs ?? "",
             stock: last?.stock ?? "10"
@@ -232,6 +247,22 @@ export function CatalogManagerClient({
     const data = await res.json();
     if (res.ok) updateSwatch(idx, { imageUrl: data.url });
     else setMsg(data.error || "Upload failed");
+  }
+
+  async function uploadSwatch3dOrClip(idx: number, file: File) {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("folder", "products-3d");
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    if (res.ok) {
+      updateSwatch(idx, {
+        model3dUrl: data.url,
+        mediaType: data.mediaKind === "video" ? "video" : "model3d"
+      });
+    } else {
+      setMsg(data.error || "3D / clip upload failed");
+    }
   }
 
   async function submitProductForm(e: React.FormEvent) {
@@ -266,6 +297,8 @@ export function CatalogManagerClient({
         label: sw.label,
         hexColor: sw.hexColor,
         imageUrl: sw.imageUrl,
+        mediaType: sw.mediaType,
+        model3dUrl: sw.model3dUrl,
         priceCents: rupeesToCents(sw.priceRs || "0"),
         salePriceCents: sw.saleRs ? rupeesToCents(sw.saleRs) : null,
         stock: Math.max(0, Number(sw.stock) || 0)
@@ -583,7 +616,7 @@ export function CatalogManagerClient({
                       className="w-full rounded-lg border border-[var(--ym-border)] bg-[var(--ym-bg)] px-2.5 py-1.5"
                     />
                   </div>
-                  <div className="sm:col-span-2 flex items-center gap-2">
+                  <div className="sm:col-span-2 flex flex-wrap items-center gap-1.5">
                     {sw.imageUrl && (
                       <img
                         src={sw.imageUrl}
@@ -591,9 +624,9 @@ export function CatalogManagerClient({
                         className="h-7 w-7 rounded border border-[var(--ym-border)] object-cover shrink-0"
                       />
                     )}
-                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[var(--ym-taupe)] px-2.5 py-1.5 cursor-pointer truncate">
-                      <Upload className="h-3.5 w-3.5 shrink-0 text-[var(--ym-taupe)]" />
-                      <span className="truncate">{sw.imageUrl ? "Change" : "Photo"}</span>
+                    <label className="inline-flex items-center gap-1 rounded-lg border border-dashed border-[var(--ym-taupe)] px-2 py-1 cursor-pointer truncate">
+                      <Upload className="h-3 w-3 shrink-0 text-[var(--ym-taupe)]" />
+                      <span className="truncate">{sw.imageUrl ? "Photo ✓" : "Photo"}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -601,6 +634,28 @@ export function CatalogManagerClient({
                         onChange={(e) => e.target.files?.[0] && uploadSwatchImg(idx, e.target.files[0])}
                       />
                     </label>
+                    <label className="inline-flex items-center gap-1 rounded-lg border border-dashed border-[var(--ym-cta)] px-2 py-1 cursor-pointer truncate" title="Upload .glb 3D model or .webm/.mp4 clip">
+                      <Upload className="h-3 w-3 shrink-0 text-[var(--ym-cta)]" />
+                      <span className="truncate">
+                        {sw.model3dUrl ? (sw.mediaType === "video" ? "Clip ✓" : "3D ✓") : "3D / Clip"}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".glb,.gltf,.webm,.mp4,model/gltf-binary,model/gltf+json,video/webm,video/mp4"
+                        className="hidden"
+                        onChange={(e) => e.target.files?.[0] && uploadSwatch3dOrClip(idx, e.target.files[0])}
+                      />
+                    </label>
+                    {sw.model3dUrl && (
+                      <button
+                        type="button"
+                        onClick={() => updateSwatch(idx, { model3dUrl: "", mediaType: "image" })}
+                        title="Remove 3D / Clip"
+                        className="text-[10px] text-rose-600 hover:underline"
+                      >
+                        Clear 3D
+                      </button>
+                    )}
                   </div>
                   <div className="sm:col-span-1 text-right">
                     {formState.swatches.length > 1 && (

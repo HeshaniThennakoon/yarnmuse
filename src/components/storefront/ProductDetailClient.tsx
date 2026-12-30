@@ -9,6 +9,7 @@ import { formatLKR, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
 import { SizeChartView } from "./SizeChartView";
 import { useCart } from "./CartProvider";
+import { ProductVisual3D } from "./ProductVisual3D";
 
 export function ProductDetailClient({
   product,
@@ -41,10 +42,14 @@ export function ProductDetailClient({
   const [selectedSize, setSelectedSize] = useState<string>(sizes[0] ?? "");
   const [customNote, setCustomNote] = useState("");
   const [addedBanner, setAddedBanner] = useState(false);
+  const [viewMode, setViewMode] = useState<"3d" | "photo">("3d");
 
   const activeSwatch = product.swatches.find((s) => s.id === selectedColorId);
   const displayedImage =
     activeSwatch?.imageUrl || product.media[0]?.url || "/seed/brand-logo-card.png";
+  const activeMediaType = activeSwatch?.mediaType ?? product.media[0]?.mediaType ?? "image";
+  const activeModel3dUrl = activeSwatch?.model3dUrl ?? product.media[0]?.model3dUrl ?? "";
+  const has3dOrClip = Boolean(activeModel3dUrl) && (activeMediaType === "model3d" || activeMediaType === "video");
 
   const activeVariant =
     colorVariants.find((v) => !v.sizeLabel || v.sizeLabel === selectedSize) ??
@@ -104,20 +109,52 @@ export function ProductDetailClient({
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12 items-start">
-        {/* Left: Product Photo synced to color/finish swatch */}
+        {/* Left: Product Photo / 3D View synced to color/finish swatch */}
         <div className="lg:col-span-6 space-y-3">
-          <div className="overflow-hidden rounded-3xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-4">
+          <div className="relative overflow-hidden rounded-3xl border border-[var(--ym-border)] bg-[var(--ym-surface)] p-4">
+            {has3dOrClip && (
+              <div className="absolute right-4 top-4 z-20 inline-flex rounded-full border border-[var(--ym-border)] bg-[var(--ym-bg)]/90 p-1 text-[11px] font-semibold shadow-sm backdrop-blur-sm">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("3d")}
+                  className={`rounded-full px-3 py-1 transition ${
+                    viewMode === "3d"
+                      ? "bg-[var(--ym-ink)] text-[var(--ym-bg)]"
+                      : "text-[var(--ym-muted)]"
+                  }`}
+                >
+                  {activeMediaType === "video" ? "Clip View" : "3D View"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("photo")}
+                  className={`rounded-full px-3 py-1 transition ${
+                    viewMode === "photo"
+                      ? "bg-[var(--ym-ink)] text-[var(--ym-bg)]"
+                      : "text-[var(--ym-muted)]"
+                  }`}
+                >
+                  Photo
+                </button>
+              </div>
+            )}
             <AnimatePresence mode="wait">
-              <motion.img
-                key={`${displayedImage}-${selectedColorId}`}
-                src={displayedImage}
-                alt={activeSwatch ? `${product.title} — ${activeSwatch.label}` : product.title}
+              <motion.div
+                key={`${displayedImage}-${activeModel3dUrl}-${viewMode}-${selectedColorId}`}
                 initial={{ opacity: 0, scale: 0.94, rotate: -2.5 }}
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 exit={{ opacity: 0, scale: 0.97, rotate: 2 }}
                 transition={{ type: "spring", stiffness: 260, damping: 22 }}
-                className="aspect-square w-full rounded-2xl object-contain bg-[var(--ym-bg)]"
-              />
+                className="aspect-square w-full rounded-2xl bg-[var(--ym-bg)] overflow-hidden"
+              >
+                <ProductVisual3D
+                  imageUrl={displayedImage}
+                  mediaType={viewMode === "3d" ? activeMediaType : "image"}
+                  model3dUrl={viewMode === "3d" ? activeModel3dUrl : ""}
+                  alt={activeSwatch ? `${product.title} — ${activeSwatch.label}` : product.title}
+                  className="h-full w-full object-contain"
+                />
+              </motion.div>
             </AnimatePresence>
           </div>
           {product.swatches.length > 1 && (
