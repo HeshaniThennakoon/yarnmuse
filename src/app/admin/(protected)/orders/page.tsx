@@ -12,7 +12,12 @@ export default async function AdminOrdersPage() {
     include: {
       items: true,
       payments: { take: 1 },
-      shipments: { take: 1 }
+      shipments: {
+        take: 1,
+        include: {
+          events: { orderBy: { eventTime: "desc" } }
+        }
+      }
     }
   });
 
@@ -36,10 +41,19 @@ export default async function AdminOrdersPage() {
       hidePriceOnSlip: o.hidePriceOnSlip,
       hasFragileItems: o.hasFragileItems,
       totalCents: o.totalCents,
+      createdAt: o.createdAt.toISOString(),
       slipImageUrl: pay?.slipImageUrl ?? "",
       milestoneIndex: sh?.milestoneIndex ?? 0,
       trackingNumber: sh?.trackingNumber ?? "",
       carrierName: sh?.carrierName ?? "Islandwide Express",
+      etaText: sh?.etaText ?? "",
+      events: (sh?.events ?? []).map((ev) => ({
+        id: ev.id,
+        statusLabel: ev.statusLabel,
+        location: ev.location,
+        description: ev.description,
+        eventTime: ev.eventTime.toISOString()
+      })),
       items: o.items
     };
   });

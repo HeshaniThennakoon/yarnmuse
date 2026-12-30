@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Gift, PackageSearch, ShieldAlert } from "lucide-react";
+import { Check, Gift, MapPin, PackageSearch, ShieldAlert } from "lucide-react";
 import { TRACKING_MILESTONES } from "@/lib/constants";
 import { formatLKR } from "@/lib/currency";
 import { StoreHeader } from "@/components/storefront/StoreHeader";
@@ -22,6 +22,7 @@ type TrackResult = {
     totalCents: number;
     discountCents: number;
     shippingFeeCents: number;
+    createdAt?: string;
   };
   items: Array<{
     id: string;
@@ -169,12 +170,22 @@ export default function TrackOrderPage() {
                     {result.shipment?.trackingNumber}
                   </span>
                 </p>
+                {result.events[0] && (
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ym-ink)]">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--ym-cta)]" />
+                    <span>Current Location:</span>
+                    <span className="font-semibold">{result.events[0].location}</span>
+                  </p>
+                )}
               </div>
               <div className="text-xs text-[var(--ym-muted)] sm:text-right">
                 <div className="font-semibold text-[var(--ym-ink)]">
                   {result.order.city}, {result.order.district}
                 </div>
                 <div>{result.order.paymentMethod === "COD" ? "Cash on Delivery" : result.order.paymentMethod === "BANK_TRANSFER" ? "Bank Transfer" : "Free Prize"}</div>
+                {result.order.createdAt && (
+                  <div className="text-[11px]">Placed {new Date(result.order.createdAt).toLocaleDateString()}</div>
+                )}
               </div>
             </div>
 
