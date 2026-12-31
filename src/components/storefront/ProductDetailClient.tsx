@@ -7,6 +7,7 @@ import { AlertTriangle, Check, Clock, Gift, ShieldAlert, X } from "lucide-react"
 import type { CatalogProductDTO } from "@/lib/storefront";
 import { formatLKR, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
+import { sortSizes } from "@/lib/utils";
 import { SizeChartView } from "./SizeChartView";
 import { useCart } from "./CartProvider";
 import { ProductVisual3D } from "./ProductVisual3D";
@@ -45,8 +46,9 @@ export function ProductDetailClient({
     ? product.variants.filter((v) => v.colorValueId === selectedColorId)
     : product.variants;
 
-  const sizes = Array.from(
-    new Set(colorVariants.map((v) => v.sizeLabel).filter(Boolean))
+  const sizes = sortSizes(
+    Array.from(new Set(colorVariants.map((v) => v.sizeLabel).filter(Boolean))),
+    product.sizeChart?.rows
   );
 
   const [selectedSize, setSelectedSize] = useState<string>(
@@ -100,7 +102,10 @@ export function ProductDetailClient({
   function handleColorSelect(id: string) {
     setSelectedColorId(id);
     const nextColorVars = product.variants.filter((v) => v.colorValueId === id);
-    const nextSizes = Array.from(new Set(nextColorVars.map((v) => v.sizeLabel).filter(Boolean)));
+    const nextSizes = sortSizes(
+      Array.from(new Set(nextColorVars.map((v) => v.sizeLabel).filter(Boolean))),
+      product.sizeChart?.rows
+    );
     if (nextSizes.length > 0 && !nextSizes.includes(selectedSize)) {
       setSelectedSize(nextSizes[0]);
     }

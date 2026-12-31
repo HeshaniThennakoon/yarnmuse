@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from
 import type { CatalogProductDTO } from "@/lib/storefront";
 import { formatLKR, type CurrencyConfig } from "@/lib/currency";
 import { deriveStockStatus } from "@/lib/stock";
+import { sortSizes } from "@/lib/utils";
 import { useCart } from "./CartProvider";
 import { ProductVisual3D } from "./ProductVisual3D";
 
@@ -126,8 +127,9 @@ export function HeroRackShowcase({
     ? activeProduct.variants.filter((v) => v.colorValueId === activeColorId)
     : activeProduct.variants;
 
-  const sizes = Array.from(
-    new Set(colorVariants.map((v) => v.sizeLabel).filter(Boolean))
+  const sizes = sortSizes(
+    Array.from(new Set(colorVariants.map((v) => v.sizeLabel).filter(Boolean))),
+    activeProduct.sizeChart?.rows
   );
 
   const activeSize =
