@@ -61,7 +61,13 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
       </head>
       <body className="min-h-screen antialiased bg-[var(--ym-bg)] text-[var(--ym-ink)]">
-        <CartProvider>{children}</CartProvider>
+        <CartProvider
+          brandName={store.brandName}
+          lightLogoUrl={store.lightLogoUrl}
+          darkLogoUrl={store.darkLogoUrl}
+        >
+          {children}
+        </CartProvider>
       </body>
     </html>
   );

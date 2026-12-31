@@ -44,7 +44,19 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "ym_cart_v1";
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({
+  children,
+  brandName = "YARNMUSE",
+  lightLogoUrl = "",
+  darkLogoUrl = ""
+}: {
+  children: React.ReactNode;
+  brandName?: string;
+  lightLogoUrl?: string;
+  darkLogoUrl?: string;
+}) {
+  const lightModeBagLogo = darkLogoUrl || lightLogoUrl;
+  const darkModeBagLogo = lightLogoUrl || darkLogoUrl;
   const [items, setItems] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [dropEvent, setDropEvent] = useState<BagDropEvent | null>(null);
@@ -288,57 +300,118 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 transition={{ delay: 0.65, duration: 0.42 }}
                 className="relative -mt-12 flex flex-col items-center"
               >
+                {/* Layered Soft Tissue Paper Folds */}
                 <svg
-                  viewBox="0 0 220 46"
-                  className="w-52 -mb-3 drop-shadow-sm relative z-10"
+                  viewBox="0 0 240 62"
+                  className="w-56 -mb-4 drop-shadow-[0_6px_10px_rgba(0,0,0,0.22)] relative z-10"
                   aria-hidden="true"
                 >
+                  <defs>
+                    <linearGradient id="ym-tissue-back" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="var(--ym-wash)" />
+                      <stop offset="100%" stopColor="var(--ym-blush)" />
+                    </linearGradient>
+                    <linearGradient id="ym-tissue-front" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="var(--ym-bg)" />
+                      <stop offset="100%" stopColor="var(--ym-blush)" />
+                    </linearGradient>
+                  </defs>
                   <path
-                    d="M16 44 L34 10 L54 34 L74 6 L96 34 L114 4 L134 34 L154 8 L174 34 L194 12 L206 44 Z"
-                    fill="var(--ym-blush)"
-                    stroke="var(--ym-taupe)"
-                    strokeOpacity="0.35"
-                    strokeWidth="1.5"
+                    d="M28 58 C24 34, 48 16, 68 28 C82 10, 108 6, 122 24 C140 6, 168 12, 178 30 C196 18, 214 34, 212 58 Z"
+                    fill="url(#ym-tissue-back)"
+                    opacity="0.92"
+                  />
+                  <path
+                    d="M40 60 C38 38, 62 24, 84 36 C96 20, 118 18, 130 34 C146 18, 168 24, 176 40 C190 28, 204 42, 200 60 Z"
+                    fill="url(#ym-tissue-front)"
                   />
                 </svg>
 
+                {/* Twisted Rope Handles with Gold Eyelets */}
                 <svg
-                  viewBox="0 0 220 70"
-                  className="relative z-30 -mb-11 w-52 pointer-events-none"
+                  viewBox="0 0 240 76"
+                  className="relative z-30 -mb-12 w-56 pointer-events-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.3)]"
                   aria-hidden="true"
                 >
+                  <defs>
+                    <linearGradient id="ym-rope-back" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#B8A394" />
+                      <stop offset="50%" stopColor="#DFCFC2" />
+                      <stop offset="100%" stopColor="#A69080" />
+                    </linearGradient>
+                    <linearGradient id="ym-rope-front" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#D8C8BA" />
+                      <stop offset="45%" stopColor="#FFFBF7" />
+                      <stop offset="100%" stopColor="#CBB7A6" />
+                    </linearGradient>
+                    <linearGradient id="ym-eyelet-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FFF2CC" />
+                      <stop offset="50%" stopColor="#D4A853" />
+                      <stop offset="100%" stopColor="#8A6420" />
+                    </linearGradient>
+                  </defs>
+                  {/* Back Handle */}
                   <path
-                    d="M68 54 C68 12, 152 12, 152 54"
+                    d="M78 58 C78 14, 168 14, 168 58"
                     fill="none"
-                    stroke="var(--ym-wash)"
-                    strokeWidth="9"
+                    stroke="url(#ym-rope-back)"
+                    strokeWidth="7.5"
                     strokeLinecap="round"
                   />
+                  {/* Front Handle */}
                   <path
-                    d="M64 58 C64 16, 148 16, 148 58"
+                    d="M72 62 C72 18, 162 18, 162 62"
                     fill="none"
-                    stroke="var(--ym-bg)"
-                    strokeWidth="10"
+                    stroke="url(#ym-rope-front)"
+                    strokeWidth="8.5"
                     strokeLinecap="round"
                   />
-                  <circle cx="64" cy="58" r="7" fill="var(--ym-ink)" stroke="var(--ym-gold)" strokeWidth="3" />
-                  <circle cx="148" cy="58" r="7" fill="var(--ym-ink)" stroke="var(--ym-gold)" strokeWidth="3" />
+                  {/* Metallic Grommets */}
+                  <circle cx="72" cy="62" r="7.5" fill="#1A1512" stroke="url(#ym-eyelet-gold)" strokeWidth="2.8" />
+                  <circle cx="162" cy="62" r="7.5" fill="#1A1512" stroke="url(#ym-eyelet-gold)" strokeWidth="2.8" />
                 </svg>
 
+                {/* 3D Luxury Matte Bag Body */}
                 <div
                   style={{
-                    background: "linear-gradient(165deg, var(--ym-cta) 0%, var(--ym-ink) 100%)",
+                    background:
+                      "linear-gradient(155deg, rgba(255,255,255,0.09) 0%, transparent 40%, rgba(0,0,0,0.28) 100%), linear-gradient(165deg, var(--ym-cta) 0%, var(--ym-ink) 100%)",
                     color: "var(--ym-blush)",
                     borderColor: "var(--ym-taupe)"
                   }}
-                  className="relative z-20 flex h-56 w-56 flex-col items-center justify-center rounded-b-xl rounded-t-sm border px-5 shadow-[0_28px_50px_rgba(0,0,0,0.45)]"
+                  className="relative z-20 flex h-56 w-56 flex-col items-center justify-center rounded-b-2xl rounded-t-sm border px-5 shadow-[0_30px_55px_rgba(0,0,0,0.5)] overflow-visible"
                 >
-                  <span className="font-heading text-2xl font-bold tracking-[0.22em] text-[var(--ym-bg)]">
-                    YARNMUSE
+                  {/* Top Folded Rim & Side Gusset Creases */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-5 border-b border-white/10 bg-black/15"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-3.5 bg-gradient-to-r from-black/25 to-transparent"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-3.5 bg-gradient-to-l from-black/30 to-transparent"
+                  />
+
+                  <span className="font-heading text-2xl font-bold tracking-[0.22em] text-[var(--ym-bg)] text-center truncate max-w-full drop-shadow-sm">
+                    {brandName}
                   </span>
-                  <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.28em] text-[var(--ym-blush)]/85">
-                    &amp; Crafts
-                  </span>
+                  {lightModeBagLogo && (
+                    <img
+                      src={lightModeBagLogo}
+                      alt={brandName}
+                      className="mt-2.5 block dark:hidden h-12 w-auto max-w-[120px] object-contain rounded-md drop-shadow-sm"
+                    />
+                  )}
+                  {darkModeBagLogo && (
+                    <img
+                      src={darkModeBagLogo}
+                      alt={brandName}
+                      className="mt-2.5 hidden dark:block h-12 w-auto max-w-[120px] object-contain rounded-md drop-shadow-sm"
+                    />
+                  )}
 
                   <motion.span
                     initial={{ scale: 0.4 }}
@@ -348,7 +421,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                       backgroundColor: "var(--ym-bg)",
                       color: "var(--ym-ink)"
                     }}
-                    className="absolute -right-5 top-4 flex h-12 w-12 items-center justify-center rounded-full text-base font-bold shadow-xl tabular-nums"
+                    className="absolute -right-5 top-4 flex h-12 w-12 items-center justify-center rounded-full text-base font-bold shadow-xl tabular-nums ring-2 ring-[var(--ym-taupe)]/30"
                   >
                     {dropEvent.newCount}
                   </motion.span>

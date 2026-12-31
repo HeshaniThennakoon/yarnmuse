@@ -21,24 +21,56 @@ type HeroRackShowcaseProps = {
 function HangerHook() {
   return (
     <svg
-      viewBox="0 0 120 44"
-      className="mx-auto h-10 w-28 shrink-0 drop-shadow-md"
+      viewBox="0 0 180 62"
+      className="mx-auto h-14 w-40 shrink-0 drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
       aria-hidden="true"
     >
+      <defs>
+        <linearGradient id="ym-brass-hook" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFF2CC" />
+          <stop offset="35%" stopColor="#D4A853" />
+          <stop offset="70%" stopColor="#9B7228" />
+          <stop offset="100%" stopColor="#E6C27A" />
+        </linearGradient>
+        <linearGradient id="ym-wood-body" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#8A6B52" />
+          <stop offset="45%" stopColor="#634834" />
+          <stop offset="100%" stopColor="#3B291C" />
+        </linearGradient>
+        <linearGradient id="ym-wood-highlight" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#D8BFA8" stopOpacity="0.1" />
+          <stop offset="50%" stopColor="#F5E4D3" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#D8BFA8" stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
+
+      {/* Brass Hook */}
       <path
-        d="M60 1 C67 1 69 8 63 12 C60 14 60 17 60 20"
+        d="M90 3 C101 3 103 14 94 19 C90 21 90 24 90 28"
         fill="none"
-        stroke="var(--ym-gold)"
-        strokeWidth="3"
+        stroke="url(#ym-brass-hook)"
+        strokeWidth="3.8"
         strokeLinecap="round"
       />
+      {/* Hook Tip & Swivel Collar */}
+      <circle cx="88" cy="4.5" r="2" fill="#FFF2CC" />
+      <rect x="85.5" y="26" width="9" height="4.5" rx="2" fill="url(#ym-brass-hook)" />
+
+      {/* Contoured Wooden Shoulders with Strap Notches */}
       <path
-        d="M60 19 L12 39 C9 40 10 43 14 43 L106 43 C110 43 111 40 108 39 Z"
-        fill="var(--ym-taupe)"
-        stroke="var(--ym-blush)"
-        strokeOpacity="0.35"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+        d="M90 29 C72 29, 50 38, 16 50 C11 52, 12 58, 19 57 L40 53 L43 50 L47 50 L50 53 C68 48, 80 46, 90 46 C100 46, 112 48, 130 53 L133 50 L137 50 L140 53 L161 57 C168 58, 169 52, 164 50 C130 38, 108 29, 90 29 Z"
+        fill="url(#ym-wood-body)"
+        stroke="#2A1C13"
+        strokeOpacity="0.55"
+        strokeWidth="1"
+      />
+      {/* Top Bevel Wood Highlight */}
+      <path
+        d="M17 51 C50 39, 72 30.5, 90 30.5 C108 30.5, 130 39, 163 51"
+        fill="none"
+        stroke="url(#ym-wood-highlight)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -236,14 +268,14 @@ export function HeroRackShowcase({
         />
       </svg>
 
-      {/* Top Brass Hanging Rail */}
+      {/* Top Brushed Brass Hanging Rail */}
       <div
         aria-hidden="true"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, var(--ym-taupe) 10%, var(--ym-gold) 50%, var(--ym-taupe) 90%, transparent 100%)"
+            "linear-gradient(180deg, #FFF3D1 0%, #D4A853 45%, #7A581B 100%)"
         }}
-        className="relative z-20 mx-auto mt-6 h-[3px] w-[94%] max-w-7xl rounded-full shadow-md"
+        className="relative z-20 mx-auto mt-6 h-[5px] w-[94%] max-w-7xl rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.45)] opacity-90"
       />
 
       {/* Giant Background Watermark Typography */}
